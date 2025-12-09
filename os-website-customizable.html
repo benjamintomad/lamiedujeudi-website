@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mon OS Personnel - Personnalisable</title>
+    <title>La mie du jeudi - boulangerie artisanale</title>
     <style>
         /* ===================================
            VARIABLES CSS - CONTRÔLÉES PAR LE PANNEAU
@@ -33,7 +33,26 @@
             --button-border-radius: 0px;
             
             /* Ombres */
-            --window-shadow: 2px 2px 10px rgba(0,0,0,0.3);
+            --window-shadow: 4px 4px 10px rgba(0,0,0,0.3);
+
+            /* Nouvelles variables pour les icônes du bureau */
+            --icon-border-width: 0px;
+            --icon-border-color: transparent;
+            --icon-text-color: #ffffff;
+            --icon-text-shadow: none;
+
+            /* Nouvelles variables pour la barre des tâches */
+            --taskbar-border-width: 2px;
+            --taskbar-border-color: #dfdfdf;
+            --taskbar-button-padding: 8px 15px;
+            --taskbar-button-border-width: 2px;
+            --taskbar-button-border-color: #dfdfdf;
+
+            /* Lissage de police */
+            --font-smoothing: auto;
+
+            /* Position du bruit */
+            --noise-z-index: 1;
         }
 
         /* ===================================
@@ -50,6 +69,9 @@
             overflow: hidden;
             height: 100vh;
             color: var(--text-color);
+            -webkit-font-smoothing: var(--font-smoothing);
+            -moz-osx-font-smoothing: var(--font-smoothing);
+            text-rendering: optimizeLegibility;
         }
 
         /* ===================================
@@ -66,6 +88,19 @@
             background-size: cover;
             background-position: center;
             transition: background-color 0.3s ease;
+        }
+
+        /* Calque de bruit superposé au bureau */
+        #noise-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: calc(100% - var(--taskbar-height));
+            pointer-events: none;
+            z-index: var(--noise-z-index);
+            opacity: 0.3;
+            display: none;
         }
 
         /* ===================================
@@ -95,7 +130,7 @@
             height: 48px;
             margin: 0 auto 5px;
             background: var(--button-bg);
-            border: 2px solid var(--window-border-dark);
+            border: var(--icon-border-width) solid var(--icon-border-color);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -104,9 +139,9 @@
         }
 
         .icon-label {
-            color: var(--title-bar-text);
+            color: var(--icon-text-color);
             font-size: 12px;
-            text-shadow: 1px 1px 2px rgba(0,0,0,0.7);
+            text-shadow: var(--icon-text-shadow);
             word-wrap: break-word;
         }
 
@@ -217,7 +252,7 @@
             width: 100%;
             height: var(--taskbar-height);
             background: var(--taskbar-bg);
-            border-top: 2px solid var(--window-border);
+            border-top: var(--taskbar-border-width) solid var(--taskbar-border-color);
             display: flex;
             align-items: center;
             padding: 0 5px;
@@ -245,11 +280,29 @@
             border-style: inset;
         }
 
+        /* Conteneur des tâches */
+        #taskbar-items {
+            display: flex;
+            gap: 5px;
+            flex: 1;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        #taskbar-items::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        #taskbar-items::-webkit-scrollbar-thumb {
+            background: var(--window-border-dark);
+            border-radius: 2px;
+        }
+
         /* Tâches ouvertes */
         .taskbar-item {
-            padding: 8px 15px;
+            padding: var(--taskbar-button-padding);
             background: var(--button-bg);
-            border: 2px outset var(--window-border);
+            border: var(--taskbar-button-border-width) outset var(--taskbar-button-border-color);
             cursor: pointer;
             font-size: 12px;
             max-width: 150px;
@@ -564,6 +617,101 @@
                     <label>Couleur de fond</label>
                     <input type="color" id="desktop-bg" value="#008080">
                 </div>
+                <div class="control-item">
+                    <label>Image d'arrière-plan</label>
+                    <input type="file" id="background-image-upload" accept="image/*" style="padding: 10px; cursor: pointer;">
+                    <button class="preset-btn" style="width: 100%; margin-top: 5px;" onclick="removeBackgroundImage()">
+                        🗑️ Retirer l'image
+                    </button>
+                </div>
+                <div class="control-item">
+                    <label>Taille de l'image</label>
+                    <select id="bg-size">
+                        <option value="cover">Remplir (Cover)</option>
+                        <option value="contain">Contenir (Contain)</option>
+                        <option value="100% 100%">Étirer</option>
+                        <option value="auto">Taille réelle</option>
+                        <option value="50%">50%</option>
+                        <option value="75%">75%</option>
+                        <option value="125%">125%</option>
+                        <option value="150%">150%</option>
+                    </select>
+                </div>
+                <div class="control-item">
+                    <label>Position de l'image</label>
+                    <select id="bg-position">
+                        <option value="center">Centre</option>
+                        <option value="top">Haut</option>
+                        <option value="bottom">Bas</option>
+                        <option value="left">Gauche</option>
+                        <option value="right">Droite</option>
+                        <option value="top left">Haut gauche</option>
+                        <option value="top right">Haut droite</option>
+                        <option value="bottom left">Bas gauche</option>
+                        <option value="bottom right">Bas droite</option>
+                    </select>
+                </div>
+                <div class="control-item">
+                    <label>Répétition de l'image</label>
+                    <select id="bg-repeat">
+                        <option value="no-repeat">Pas de répétition</option>
+                        <option value="repeat">Répéter</option>
+                        <option value="repeat-x">Répéter horizontalement</option>
+                        <option value="repeat-y">Répéter verticalement</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- EFFET DE BRUIT (NOISE) -->
+            <div class="control-group">
+                <h3>🌫️ Effet de bruit</h3>
+                <div class="control-item">
+                    <label>Activer le bruit</label>
+                    <select id="noise-enabled">
+                        <option value="false">Désactivé</option>
+                        <option value="true">Activé</option>
+                    </select>
+                </div>
+                <div class="control-item">
+                    <label>Type de bruit</label>
+                    <select id="noise-type">
+                        <option value="white">Blanc (White)</option>
+                        <option value="colored">Coloré</option>
+                        <option value="monochrome">Monochrome</option>
+                        <option value="grain">Grain (Film)</option>
+                    </select>
+                </div>
+                <div class="control-item">
+                    <label>Taille des particules</label>
+                    <input type="range" id="noise-size" min="1" max="10" value="1">
+                    <span class="range-value" id="noise-size-value">1px</span>
+                </div>
+                <div class="control-item">
+                    <label>Densité</label>
+                    <input type="range" id="noise-density" min="0" max="100" value="50">
+                    <span class="range-value" id="noise-density-value">50%</span>
+                </div>
+                <div class="control-item">
+                    <label>Opacité</label>
+                    <input type="range" id="noise-opacity" min="0" max="100" value="30">
+                    <span class="range-value" id="noise-opacity-value">30%</span>
+                </div>
+                <div class="control-item">
+                    <label>Flou (Blur)</label>
+                    <input type="range" id="noise-blur" min="0" max="100" value="0" step="1">
+                    <span class="range-value" id="noise-blur-value">0px</span>
+                </div>
+                <div class="control-item">
+                    <label>Position du bruit</label>
+                    <select id="noise-position">
+                        <option value="1">Au-dessus du fond (sous les icônes)</option>
+                        <option value="10000">Au-dessus de tout</option>
+                    </select>
+                </div>
+                <div class="control-item" id="noise-color-container">
+                    <label>Couleur du bruit</label>
+                    <input type="color" id="noise-color" value="#000000">
+                </div>
             </div>
 
             <!-- COULEURS DES FENÊTRES -->
@@ -635,6 +783,24 @@
                     <label>Couleur de fond</label>
                     <input type="color" id="taskbar-bg" value="#c0c0c0">
                 </div>
+                <div class="control-item">
+                    <label>Épaisseur bordure barre</label>
+                    <input type="range" id="taskbar-border-width" min="0" max="10" value="2">
+                    <span class="range-value" id="taskbar-border-width-value">2px</span>
+                </div>
+                <div class="control-item">
+                    <label>Couleur bordure barre</label>
+                    <input type="color" id="taskbar-border-color" value="#dfdfdf">
+                </div>
+                <div class="control-item">
+                    <label>Épaisseur bordure boutons</label>
+                    <input type="range" id="taskbar-button-border-width" min="0" max="5" value="2">
+                    <span class="range-value" id="taskbar-button-border-width-value">2px</span>
+                </div>
+                <div class="control-item">
+                    <label>Couleur bordure boutons</label>
+                    <input type="color" id="taskbar-button-border-color" value="#dfdfdf">
+                </div>
             </div>
 
             <!-- POLICE -->
@@ -652,11 +818,32 @@
                         <option value="'Comic Sans MS', cursive">Comic Sans MS</option>
                         <option value="'Impact', sans-serif">Impact</option>
                         <option value="'Trebuchet MS', sans-serif">Trebuchet MS</option>
+                        <option value="custom">Police personnalisée</option>
                     </select>
+                </div>
+                <div class="control-item" id="custom-font-container" style="display: none;">
+                    <label>Importer une police (WOFF/WOFF2/TTF/OTF)</label>
+                    <input type="file" id="custom-font-upload" accept=".woff,.woff2,.ttf,.otf" style="padding: 10px; cursor: pointer;">
+                    <p style="font-size: 11px; color: #666; margin-top: 5px;">
+                        OU entrez une URL Google Fonts :
+                    </p>
+                    <input type="text" id="google-font-url" placeholder="https://fonts.googleapis.com/css2?family=..." style="width: 100%; padding: 8px; border: 2px solid #ddd; border-radius: 5px; font-size: 12px; margin-top: 5px;">
+                    <button class="preset-btn" style="width: 100%; margin-top: 5px;" onclick="applyGoogleFont()">
+                        ✓ Appliquer Google Font
+                    </button>
+                    <input type="text" id="custom-font-name" placeholder="Nom de la police (ex: 'MaPolice')" style="width: 100%; padding: 8px; border: 2px solid #ddd; border-radius: 5px; font-size: 12px; margin-top: 10px; display: none;">
                 </div>
                 <div class="control-item">
                     <label>Couleur du texte</label>
                     <input type="color" id="text-color" value="#000000">
+                </div>
+                <div class="control-item">
+                    <label>Lissage de police</label>
+                    <select id="font-smoothing">
+                        <option value="auto">Automatique</option>
+                        <option value="antialiased">Antialiasing</option>
+                        <option value="none">Aucun (Pixelisé)</option>
+                    </select>
                 </div>
             </div>
 
@@ -706,6 +893,24 @@
                 </button>
             </div>
 
+            <!-- STYLE DES ICÔNES -->
+            <div class="control-group">
+                <h3>🎨 Style des icônes</h3>
+                <div class="control-item">
+                    <label>Épaisseur bordure icône</label>
+                    <input type="range" id="icon-border-width" min="0" max="5" value="0">
+                    <span class="range-value" id="icon-border-width-value">0px</span>
+                </div>
+                <div class="control-item">
+                    <label>Couleur bordure icône</label>
+                    <input type="color" id="icon-border-color" value="#808080">
+                </div>
+                <div class="control-item">
+                    <label>Couleur texte des icônes</label>
+                    <input type="color" id="icon-text-color" value="#ffffff">
+                </div>
+            </div>
+
             <!-- PRESETS -->
             <div class="control-group">
                 <h3>🎭 Thèmes prédéfinis</h3>
@@ -721,14 +926,23 @@
 
             <!-- EXPORT -->
             <div class="control-group">
+                <button class="export-btn" onclick="captureCurrentStyle()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    📸 Capturer le style actuel
+                </button>
                 <button class="export-btn" onclick="saveSettings()">💾 Sauvegarder les paramètres</button>
                 <button class="export-btn" onclick="loadSettings()">📂 Charger les paramètres</button>
+                <button class="export-btn" onclick="exportPublicVersion()" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+                    🚀 Exporter version publique
+                </button>
             </div>
         </div>
     </div>
 
     <!-- BUREAU -->
     <div id="desktop">
+        <!-- Calque de bruit -->
+        <canvas id="noise-layer"></canvas>
+
         <!-- ICÔNES DU BUREAU -->
         <div class="desktop-icon" data-window="window1" style="top: 20px; left: 20px;">
             <div class="icon-image">📄</div>
@@ -737,7 +951,7 @@
 
         <div class="desktop-icon" data-window="window2" style="top: 120px; left: 20px;">
             <div class="icon-image">📁</div>
-            <div class="icon-label">Projets</div>
+            <div class="icon-label">Le projet</div>
         </div>
 
         <div class="desktop-icon" data-window="window3" style="top: 220px; left: 20px;">
@@ -783,10 +997,10 @@
         <div class="resize-handle"></div>
     </div>
 
-    <!-- Fenêtre 2: Projets -->
+    <!-- Fenêtre 2: Le projet -->
     <div id="window2" class="window" style="top: 150px; left: 250px; width: 600px; height: 450px;">
         <div class="title-bar">
-            <span class="title-text">Mes Projets</span>
+            <span class="title-text">Le projet</span>
             <div class="window-buttons">
                 <div class="window-button close-btn">×</div>
             </div>
@@ -881,7 +1095,7 @@
 
     <!-- BARRE DES TÂCHES -->
     <div id="taskbar">
-        <div id="start-button">🚀 Démarrer</div>
+        <div id="start-button">Menu</div>
         <div id="taskbar-items"></div>
         <div id="clock">00:00</div>
     </div>
@@ -914,6 +1128,8 @@
             initClock();
             initStartMenu();
             initCustomizationPanel();
+            initNoiseLayer();
+            loadCustomFonts();
             loadSettingsFromStorage();
         });
 
@@ -1349,8 +1565,22 @@
             setupRangeControl('window-border-width', '--window-border-width', 'px', 'border-width-value');
             setupRangeControl('window-border-radius', '--window-border-radius', 'px', 'border-radius-value');
             setupRangeControl('button-border-radius', '--button-border-radius', 'px', 'button-radius-value');
-            
-            setupSelectControl('main-font', '--main-font');
+
+            // Nouveaux contrôles pour les icônes
+            setupRangeControl('icon-border-width', '--icon-border-width', 'px', 'icon-border-width-value');
+            setupColorControl('icon-border-color', '--icon-border-color');
+            setupColorControl('icon-text-color', '--icon-text-color');
+
+            // Nouveaux contrôles pour la barre des tâches
+            setupRangeControl('taskbar-border-width', '--taskbar-border-width', 'px', 'taskbar-border-width-value');
+            setupColorControl('taskbar-border-color', '--taskbar-border-color');
+            setupRangeControl('taskbar-button-border-width', '--taskbar-button-border-width', 'px', 'taskbar-button-border-width-value');
+            setupColorControl('taskbar-button-border-color', '--taskbar-button-border-color');
+
+            // Contrôle du lissage de police
+            setupSelectControl('font-smoothing', '--font-smoothing');
+
+            setupFontControl();
             
             // Contrôles de disposition des icônes
             const layoutSelect = document.getElementById('icon-layout');
@@ -1385,6 +1615,335 @@
             // Upload de palette personnalisée
             const paletteUpload = document.getElementById('palette-upload');
             paletteUpload.addEventListener('change', handlePaletteUpload);
+
+            // Upload d'image d'arrière-plan
+            const bgImageUpload = document.getElementById('background-image-upload');
+            bgImageUpload.addEventListener('change', handleBackgroundImageUpload);
+
+            // Contrôles de l'image d'arrière-plan
+            setupBackgroundImageControls();
+
+            // Contrôles de bruit
+            setupNoiseControls();
+        }
+
+        // ===================================
+        // GESTION DE L'IMAGE D'ARRIÈRE-PLAN
+        // ===================================
+
+        function handleBackgroundImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const imageData = event.target.result;
+                document.getElementById('desktop').style.backgroundImage = `url(${imageData})`;
+                localStorage.setItem('desktop-bg-image', imageData);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeBackgroundImage() {
+            document.getElementById('desktop').style.backgroundImage = 'none';
+            document.getElementById('background-image-upload').value = '';
+            localStorage.removeItem('desktop-bg-image');
+        }
+
+        function setupBackgroundImageControls() {
+            const bgSize = document.getElementById('bg-size');
+            const bgPosition = document.getElementById('bg-position');
+            const bgRepeat = document.getElementById('bg-repeat');
+            const desktop = document.getElementById('desktop');
+
+            bgSize.addEventListener('change', (e) => {
+                desktop.style.backgroundSize = e.target.value;
+                localStorage.setItem('desktop-bg-size', e.target.value);
+            });
+
+            bgPosition.addEventListener('change', (e) => {
+                desktop.style.backgroundPosition = e.target.value;
+                localStorage.setItem('desktop-bg-position', e.target.value);
+            });
+
+            bgRepeat.addEventListener('change', (e) => {
+                desktop.style.backgroundRepeat = e.target.value;
+                localStorage.setItem('desktop-bg-repeat', e.target.value);
+            });
+
+            // Charger les valeurs sauvegardées
+            const savedSize = localStorage.getItem('desktop-bg-size');
+            const savedPosition = localStorage.getItem('desktop-bg-position');
+            const savedRepeat = localStorage.getItem('desktop-bg-repeat');
+
+            if (savedSize) {
+                bgSize.value = savedSize;
+                desktop.style.backgroundSize = savedSize;
+            }
+            if (savedPosition) {
+                bgPosition.value = savedPosition;
+                desktop.style.backgroundPosition = savedPosition;
+            }
+            if (savedRepeat) {
+                bgRepeat.value = savedRepeat;
+                desktop.style.backgroundRepeat = savedRepeat;
+            }
+        }
+
+        // ===================================
+        // GESTION DU BRUIT (NOISE)
+        // ===================================
+
+        let noiseCanvas, noiseCtx;
+        let noiseSettings = {
+            enabled: false,
+            type: 'white',
+            size: 1,
+            density: 50,
+            opacity: 30,
+            blur: 0,
+            color: '#000000'
+        };
+
+        function initNoiseLayer() {
+            noiseCanvas = document.getElementById('noise-layer');
+            noiseCtx = noiseCanvas.getContext('2d');
+
+            // Définir la taille du canvas
+            resizeNoiseCanvas();
+            window.addEventListener('resize', resizeNoiseCanvas);
+
+            // Charger les paramètres sauvegardés
+            loadNoiseSettings();
+        }
+
+        function resizeNoiseCanvas() {
+            noiseCanvas.width = window.innerWidth;
+            noiseCanvas.height = window.innerHeight - 40; // taskbar height
+            if (noiseSettings.enabled) {
+                generateNoise();
+            }
+        }
+
+        function setupNoiseControls() {
+            const noiseEnabled = document.getElementById('noise-enabled');
+            const noiseType = document.getElementById('noise-type');
+            const noiseSize = document.getElementById('noise-size');
+            const noiseDensity = document.getElementById('noise-density');
+            const noiseOpacity = document.getElementById('noise-opacity');
+            const noiseBlur = document.getElementById('noise-blur');
+            const noiseColor = document.getElementById('noise-color');
+
+            const noiseSizeValue = document.getElementById('noise-size-value');
+            const noiseDensityValue = document.getElementById('noise-density-value');
+            const noiseOpacityValue = document.getElementById('noise-opacity-value');
+            const noiseBlurValue = document.getElementById('noise-blur-value');
+
+            noiseEnabled.addEventListener('change', (e) => {
+                noiseSettings.enabled = e.target.value === 'true';
+                updateNoiseVisibility();
+                saveNoiseSettings();
+            });
+
+            noiseType.addEventListener('change', (e) => {
+                noiseSettings.type = e.target.value;
+                updateNoiseColorVisibility();
+                generateNoise();
+                saveNoiseSettings();
+            });
+
+            noiseSize.addEventListener('input', (e) => {
+                noiseSettings.size = parseInt(e.target.value);
+                noiseSizeValue.textContent = e.target.value + 'px';
+                generateNoise();
+                saveNoiseSettings();
+            });
+
+            noiseDensity.addEventListener('input', (e) => {
+                noiseSettings.density = parseInt(e.target.value);
+                noiseDensityValue.textContent = e.target.value + '%';
+                generateNoise();
+                saveNoiseSettings();
+            });
+
+            noiseOpacity.addEventListener('input', (e) => {
+                noiseSettings.opacity = parseInt(e.target.value);
+                noiseOpacityValue.textContent = e.target.value + '%';
+                noiseCanvas.style.opacity = e.target.value / 100;
+                saveNoiseSettings();
+            });
+
+            noiseBlur.addEventListener('input', (e) => {
+                const blurValue = parseInt(e.target.value) / 10; // Diviser par 10 pour des incréments de 0.1px
+                noiseSettings.blur = blurValue;
+                noiseBlurValue.textContent = blurValue.toFixed(1) + 'px';
+                noiseCanvas.style.filter = `blur(${blurValue}px)`;
+                saveNoiseSettings();
+            });
+
+            noiseColor.addEventListener('input', (e) => {
+                noiseSettings.color = e.target.value;
+                generateNoise();
+                saveNoiseSettings();
+            });
+
+            // Contrôle de la position du bruit (z-index)
+            const noisePosition = document.getElementById('noise-position');
+            noisePosition.addEventListener('change', (e) => {
+                const zIndex = e.target.value;
+                noiseCanvas.style.zIndex = zIndex;
+                document.documentElement.style.setProperty('--noise-z-index', zIndex);
+                localStorage.setItem('noise-z-index', zIndex);
+            });
+
+            // Charger la position sauvegardée
+            const savedZIndex = localStorage.getItem('noise-z-index');
+            if (savedZIndex) {
+                noisePosition.value = savedZIndex;
+                noiseCanvas.style.zIndex = savedZIndex;
+                document.documentElement.style.setProperty('--noise-z-index', savedZIndex);
+            }
+
+            // Initialiser la visibilité du sélecteur de couleur
+            updateNoiseColorVisibility();
+        }
+
+        function updateNoiseColorVisibility() {
+            const colorContainer = document.getElementById('noise-color-container');
+            if (noiseSettings.type === 'monochrome') {
+                colorContainer.style.display = 'block';
+            } else {
+                colorContainer.style.display = 'none';
+            }
+        }
+
+        function updateNoiseVisibility() {
+            if (noiseSettings.enabled) {
+                noiseCanvas.style.display = 'block';
+                generateNoise();
+            } else {
+                noiseCanvas.style.display = 'none';
+            }
+        }
+
+        function generateNoise() {
+            if (!noiseSettings.enabled) return;
+
+            const width = noiseCanvas.width;
+            const height = noiseCanvas.height;
+            const size = noiseSettings.size;
+            const density = noiseSettings.density / 100;
+
+            // Effacer le canvas
+            noiseCtx.clearRect(0, 0, width, height);
+
+            // Générer le bruit selon le type
+            switch(noiseSettings.type) {
+                case 'white':
+                    generateWhiteNoise(width, height, size, density);
+                    break;
+                case 'colored':
+                    generateColoredNoise(width, height, size, density);
+                    break;
+                case 'monochrome':
+                    generateMonochromeNoise(width, height, size, density);
+                    break;
+                case 'grain':
+                    generateGrainNoise(width, height, size, density);
+                    break;
+            }
+        }
+
+        function generateWhiteNoise(width, height, size, density) {
+            for (let x = 0; x < width; x += size) {
+                for (let y = 0; y < height; y += size) {
+                    if (Math.random() < density) {
+                        const gray = Math.floor(Math.random() * 256);
+                        noiseCtx.fillStyle = `rgb(${gray}, ${gray}, ${gray})`;
+                        noiseCtx.fillRect(x, y, size, size);
+                    }
+                }
+            }
+        }
+
+        function generateColoredNoise(width, height, size, density) {
+            for (let x = 0; x < width; x += size) {
+                for (let y = 0; y < height; y += size) {
+                    if (Math.random() < density) {
+                        const r = Math.floor(Math.random() * 256);
+                        const g = Math.floor(Math.random() * 256);
+                        const b = Math.floor(Math.random() * 256);
+                        noiseCtx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+                        noiseCtx.fillRect(x, y, size, size);
+                    }
+                }
+            }
+        }
+
+        function generateMonochromeNoise(width, height, size, density) {
+            // Convertir la couleur hex en RGB
+            const r = parseInt(noiseSettings.color.slice(1, 3), 16);
+            const g = parseInt(noiseSettings.color.slice(3, 5), 16);
+            const b = parseInt(noiseSettings.color.slice(5, 7), 16);
+
+            for (let x = 0; x < width; x += size) {
+                for (let y = 0; y < height; y += size) {
+                    if (Math.random() < density) {
+                        const alpha = Math.random();
+                        noiseCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
+                        noiseCtx.fillRect(x, y, size, size);
+                    }
+                }
+            }
+        }
+
+        function generateGrainNoise(width, height, size, density) {
+            // Effet grain de film (variation subtile autour du gris)
+            for (let x = 0; x < width; x += size) {
+                for (let y = 0; y < height; y += size) {
+                    if (Math.random() < density) {
+                        const base = 128;
+                        const variation = 50;
+                        const gray = base + Math.floor((Math.random() - 0.5) * variation);
+                        const alpha = 0.3 + Math.random() * 0.4;
+                        noiseCtx.fillStyle = `rgba(${gray}, ${gray}, ${gray}, ${alpha})`;
+                        noiseCtx.fillRect(x, y, size, size);
+                    }
+                }
+            }
+        }
+
+        function saveNoiseSettings() {
+            localStorage.setItem('noise-settings', JSON.stringify(noiseSettings));
+        }
+
+        function loadNoiseSettings() {
+            const saved = localStorage.getItem('noise-settings');
+            if (saved) {
+                noiseSettings = JSON.parse(saved);
+
+                // Mettre à jour les contrôles UI
+                const blurSliderValue = Math.round((noiseSettings.blur || 0) * 10); // Convertir en valeur du slider
+
+                document.getElementById('noise-enabled').value = noiseSettings.enabled.toString();
+                document.getElementById('noise-type').value = noiseSettings.type;
+                document.getElementById('noise-size').value = noiseSettings.size;
+                document.getElementById('noise-density').value = noiseSettings.density;
+                document.getElementById('noise-opacity').value = noiseSettings.opacity;
+                document.getElementById('noise-blur').value = blurSliderValue;
+                document.getElementById('noise-color').value = noiseSettings.color;
+
+                document.getElementById('noise-size-value').textContent = noiseSettings.size + 'px';
+                document.getElementById('noise-density-value').textContent = noiseSettings.density + '%';
+                document.getElementById('noise-opacity-value').textContent = noiseSettings.opacity + '%';
+                document.getElementById('noise-blur-value').textContent = (noiseSettings.blur || 0).toFixed(1) + 'px';
+
+                noiseCanvas.style.opacity = noiseSettings.opacity / 100;
+                noiseCanvas.style.filter = `blur(${noiseSettings.blur || 0}px)`;
+
+                updateNoiseColorVisibility();
+                updateNoiseVisibility();
+            }
         }
         
         function handlePaletteUpload(e) {
@@ -1627,6 +2186,172 @@
         }
 
         // ===================================
+        // GESTION DES POLICES PERSONNALISÉES
+        // ===================================
+
+        function setupFontControl() {
+            const mainFontSelect = document.getElementById('main-font');
+            const customFontContainer = document.getElementById('custom-font-container');
+            const customFontUpload = document.getElementById('custom-font-upload');
+            const customFontName = document.getElementById('custom-font-name');
+
+            mainFontSelect.addEventListener('change', (e) => {
+                if (e.target.value === 'custom') {
+                    customFontContainer.style.display = 'block';
+                } else {
+                    customFontContainer.style.display = 'none';
+                    document.documentElement.style.setProperty('--main-font', e.target.value);
+                    saveSettingsToStorage();
+                }
+            });
+
+            customFontUpload.addEventListener('change', handleCustomFontUpload);
+        }
+
+        function handleCustomFontUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const fontName = 'CustomFont';
+            const reader = new FileReader();
+
+            reader.onload = function(event) {
+                const fontData = event.target.result;
+
+                // Détecter le format du fichier
+                let format = 'woff2';
+                const extension = file.name.split('.').pop().toLowerCase();
+                if (extension === 'woff') format = 'woff';
+                if (extension === 'ttf') format = 'truetype';
+                if (extension === 'otf') format = 'opentype';
+
+                // Créer une @font-face dynamique
+                const styleId = 'custom-font-style';
+                let styleElement = document.getElementById(styleId);
+
+                if (!styleElement) {
+                    styleElement = document.createElement('style');
+                    styleElement.id = styleId;
+                    document.head.appendChild(styleElement);
+                }
+
+                styleElement.textContent = `
+                    @font-face {
+                        font-family: '${fontName}';
+                        src: url('${fontData}') format('${format}');
+                        font-weight: normal;
+                        font-style: normal;
+                    }
+                `;
+
+                // Appliquer la police
+                document.documentElement.style.setProperty('--main-font', `'${fontName}', sans-serif`);
+
+                // Sauvegarder
+                localStorage.setItem('custom-font-data', fontData);
+                localStorage.setItem('custom-font-format', format);
+                localStorage.setItem('custom-font-name', fontName);
+                saveSettingsToStorage();
+
+                alert('✓ Police personnalisée appliquée avec succès !');
+            };
+
+            reader.readAsDataURL(file);
+        }
+
+        function applyGoogleFont() {
+            const url = document.getElementById('google-font-url').value.trim();
+            if (!url) {
+                alert('Veuillez entrer une URL Google Fonts');
+                return;
+            }
+
+            // Extraire le nom de la police de l'URL
+            const match = url.match(/family=([^:&]+)/);
+            if (!match) {
+                alert('URL Google Fonts invalide');
+                return;
+            }
+
+            const fontName = match[1].replace(/\+/g, ' ');
+
+            // Créer un lien pour charger la police
+            const linkId = 'google-font-link';
+            let linkElement = document.getElementById(linkId);
+
+            if (!linkElement) {
+                linkElement = document.createElement('link');
+                linkElement.id = linkId;
+                linkElement.rel = 'stylesheet';
+                document.head.appendChild(linkElement);
+            }
+
+            linkElement.href = url;
+
+            // Attendre que la police soit chargée
+            setTimeout(() => {
+                document.documentElement.style.setProperty('--main-font', `'${fontName}', sans-serif`);
+                localStorage.setItem('google-font-url', url);
+                localStorage.setItem('google-font-name', fontName);
+                saveSettingsToStorage();
+                alert(`✓ Police Google Fonts "${fontName}" appliquée avec succès !`);
+            }, 500);
+        }
+
+        function loadCustomFonts() {
+            // Charger une police personnalisée uploadée
+            const customFontData = localStorage.getItem('custom-font-data');
+            const customFontFormat = localStorage.getItem('custom-font-format');
+            const customFontName = localStorage.getItem('custom-font-name');
+
+            if (customFontData && customFontFormat && customFontName) {
+                const styleId = 'custom-font-style';
+                let styleElement = document.getElementById(styleId);
+
+                if (!styleElement) {
+                    styleElement = document.createElement('style');
+                    styleElement.id = styleId;
+                    document.head.appendChild(styleElement);
+                }
+
+                styleElement.textContent = `
+                    @font-face {
+                        font-family: '${customFontName}';
+                        src: url('${customFontData}') format('${customFontFormat}');
+                        font-weight: normal;
+                        font-style: normal;
+                    }
+                `;
+
+                // Mettre le select sur "custom"
+                document.getElementById('main-font').value = 'custom';
+                document.getElementById('custom-font-container').style.display = 'block';
+            }
+
+            // Charger une Google Font
+            const googleFontUrl = localStorage.getItem('google-font-url');
+            const googleFontName = localStorage.getItem('google-font-name');
+
+            if (googleFontUrl && googleFontName) {
+                const linkId = 'google-font-link';
+                let linkElement = document.getElementById(linkId);
+
+                if (!linkElement) {
+                    linkElement = document.createElement('link');
+                    linkElement.id = linkId;
+                    linkElement.rel = 'stylesheet';
+                    document.head.appendChild(linkElement);
+                }
+
+                linkElement.href = googleFontUrl;
+
+                // Mettre le select sur "custom"
+                document.getElementById('main-font').value = 'custom';
+                document.getElementById('custom-font-container').style.display = 'block';
+            }
+        }
+
+        // ===================================
         // PRESETS
         // ===================================
         
@@ -1748,10 +2473,14 @@
                         if (input.type === 'color') {
                             input.value = value;
                         } else if (input.type === 'range') {
-                            input.value = parseInt(value);
-                            const valueDisplay = document.getElementById(inputId + '-value');
-                            if (valueDisplay) {
-                                valueDisplay.textContent = value;
+                            // Extraire uniquement les chiffres de la valeur
+                            const numericValue = parseFloat(value);
+                            if (!isNaN(numericValue)) {
+                                input.value = numericValue;
+                                const valueDisplay = document.getElementById(inputId + '-value');
+                                if (valueDisplay) {
+                                    valueDisplay.textContent = value;
+                                }
                             }
                         } else if (input.tagName === 'SELECT') {
                             input.value = value;
@@ -1796,7 +2525,7 @@
                 Object.entries(settings).forEach(([key, value]) => {
                     if (value) {
                         document.documentElement.style.setProperty(key, value);
-                        
+
                         // Mettre à jour les inputs
                         const inputId = key.replace('--', '').replace(/-([a-z])/g, (g) => g[1].toUpperCase());
                         const input = document.getElementById(inputId);
@@ -1804,13 +2533,22 @@
                             if (input.type === 'color') {
                                 input.value = value;
                             } else if (input.type === 'range') {
-                                input.value = parseInt(value);
+                                const numericValue = parseFloat(value);
+                                if (!isNaN(numericValue)) {
+                                    input.value = numericValue;
+                                }
                             } else if (input.tagName === 'SELECT') {
                                 input.value = value;
                             }
                         }
                     }
                 });
+            }
+
+            // Charger l'image d'arrière-plan
+            const bgImage = localStorage.getItem('desktop-bg-image');
+            if (bgImage) {
+                document.getElementById('desktop').style.backgroundImage = `url(${bgImage})`;
             }
         }
         
@@ -1847,29 +2585,474 @@
             const input = document.createElement('input');
             input.type = 'file';
             input.accept = 'application/json';
-            
+
             input.onchange = (e) => {
                 const file = e.target.files[0];
                 const reader = new FileReader();
-                
+
                 reader.onload = (event) => {
                     try {
-                        const settings = JSON.parse(event.target.result);
-                        Object.entries(settings).forEach(([key, value]) => {
-                            document.documentElement.style.setProperty(key, value);
-                        });
-                        saveSettingsToStorage();
-                        alert('Paramètres chargés !');
-                        location.reload();
+                        const data = JSON.parse(event.target.result);
+
+                        // Détecter le format du fichier (ancien ou nouveau snapshot)
+                        if (data.timestamp && data.cssSettings) {
+                            // Nouveau format (snapshot complet)
+                            loadSnapshot(data);
+                        } else {
+                            // Ancien format (juste les CSS)
+                            Object.entries(data).forEach(([key, value]) => {
+                                document.documentElement.style.setProperty(key, value);
+                            });
+                            saveSettingsToStorage();
+                        }
+
+                        // Demander à l'utilisateur s'il veut recharger ou appliquer directement
+                        const shouldReload = confirm('✅ Paramètres chargés avec succès !\n\nVoulez-vous recharger la page pour tout appliquer ?\n\n• OUI = Recharge complète (recommandé)\n• NON = Applique directement (plus rapide)');
+
+                        if (shouldReload) {
+                            location.reload();
+                        } else {
+                            applyLoadedSettings();
+                        }
                     } catch (error) {
-                        alert('Erreur lors du chargement du fichier');
+                        alert('❌ Erreur lors du chargement du fichier\n\n' + error.message);
                     }
                 };
-                
+
                 reader.readAsText(file);
             };
-            
+
             input.click();
+        }
+
+        function loadSnapshot(snapshot) {
+            // Charger les paramètres CSS
+            if (snapshot.cssSettings) {
+                Object.entries(snapshot.cssSettings).forEach(([key, value]) => {
+                    document.documentElement.style.setProperty(key, value);
+                });
+            }
+
+            // Charger l'image d'arrière-plan
+            if (snapshot.backgroundImage) {
+                if (snapshot.backgroundImage.data) {
+                    localStorage.setItem('desktop-bg-image', snapshot.backgroundImage.data);
+                }
+                if (snapshot.backgroundImage.size) {
+                    localStorage.setItem('desktop-bg-size', snapshot.backgroundImage.size);
+                }
+                if (snapshot.backgroundImage.position) {
+                    localStorage.setItem('desktop-bg-position', snapshot.backgroundImage.position);
+                }
+                if (snapshot.backgroundImage.repeat) {
+                    localStorage.setItem('desktop-bg-repeat', snapshot.backgroundImage.repeat);
+                }
+            }
+
+            // Charger les paramètres de bruit
+            if (snapshot.noiseSettings) {
+                localStorage.setItem('noise-settings', JSON.stringify(snapshot.noiseSettings));
+            }
+
+            // Charger la police personnalisée
+            if (snapshot.customFont && snapshot.customFont.data) {
+                localStorage.setItem('custom-font-data', snapshot.customFont.data);
+                localStorage.setItem('custom-font-format', snapshot.customFont.format);
+                localStorage.setItem('custom-font-name', snapshot.customFont.name);
+            }
+
+            // Charger Google Font
+            if (snapshot.googleFont && snapshot.googleFont.url) {
+                localStorage.setItem('google-font-url', snapshot.googleFont.url);
+                localStorage.setItem('google-font-name', snapshot.googleFont.name);
+            }
+
+            // Charger la disposition des icônes
+            if (snapshot.iconLayout) {
+                localStorage.setItem('icon-layout', snapshot.iconLayout);
+            }
+            if (snapshot.iconSpacing) {
+                localStorage.setItem('icon-spacing', snapshot.iconSpacing);
+            }
+            if (snapshot.iconPositions) {
+                localStorage.setItem('icon-positions', snapshot.iconPositions);
+            }
+
+            // Sauvegarder les paramètres CSS
+            saveSettingsToStorage();
+        }
+
+        function applyLoadedSettings() {
+            // Recharger l'image d'arrière-plan
+            const bgImage = localStorage.getItem('desktop-bg-image');
+            const bgSize = localStorage.getItem('desktop-bg-size');
+            const bgPosition = localStorage.getItem('desktop-bg-position');
+            const bgRepeat = localStorage.getItem('desktop-bg-repeat');
+            const desktop = document.getElementById('desktop');
+
+            if (bgImage) {
+                desktop.style.backgroundImage = `url(${bgImage})`;
+            }
+            if (bgSize) {
+                desktop.style.backgroundSize = bgSize;
+                document.getElementById('bg-size').value = bgSize;
+            }
+            if (bgPosition) {
+                desktop.style.backgroundPosition = bgPosition;
+                document.getElementById('bg-position').value = bgPosition;
+            }
+            if (bgRepeat) {
+                desktop.style.backgroundRepeat = bgRepeat;
+                document.getElementById('bg-repeat').value = bgRepeat;
+            }
+
+            // Recharger les paramètres de bruit
+            loadNoiseSettings();
+            if (noiseSettings.enabled) {
+                generateNoise();
+            }
+
+            // Recharger la position du bruit
+            const savedZIndex = localStorage.getItem('noise-z-index');
+            if (savedZIndex) {
+                const noiseCanvas = document.getElementById('noise-layer');
+                noiseCanvas.style.zIndex = savedZIndex;
+                document.documentElement.style.setProperty('--noise-z-index', savedZIndex);
+                const noisePosition = document.getElementById('noise-position');
+                if (noisePosition) {
+                    noisePosition.value = savedZIndex;
+                }
+            }
+
+            // Recharger les polices personnalisées
+            loadCustomFonts();
+
+            // Mettre à jour tous les contrôles de l'interface
+            updateAllControls();
+
+            alert('✅ Paramètres appliqués avec succès !');
+        }
+
+        function updateAllControls() {
+            // Mettre à jour tous les inputs avec les valeurs actuelles
+            const root = document.documentElement;
+            const computedStyle = getComputedStyle(root);
+
+            // Liste de tous les contrôles à mettre à jour
+            const controls = [
+                { id: 'desktop-bg', cssVar: '--desktop-bg', type: 'color' },
+                { id: 'window-bg', cssVar: '--window-bg', type: 'color' },
+                { id: 'window-content-bg', cssVar: '--window-content-bg', type: 'color' },
+                { id: 'window-border', cssVar: '--window-border', type: 'color' },
+                { id: 'window-border-dark', cssVar: '--window-border-dark', type: 'color' },
+                { id: 'title-bar-active', cssVar: '--title-bar-active', type: 'color' },
+                { id: 'title-bar-text', cssVar: '--title-bar-text', type: 'color' },
+                { id: 'button-bg', cssVar: '--button-bg', type: 'color' },
+                { id: 'button-hover', cssVar: '--button-hover', type: 'color' },
+                { id: 'taskbar-bg', cssVar: '--taskbar-bg', type: 'color' },
+                { id: 'text-color', cssVar: '--text-color', type: 'color' },
+                { id: 'main-font', cssVar: '--main-font', type: 'select' }
+            ];
+
+            controls.forEach(control => {
+                const element = document.getElementById(control.id);
+                if (element) {
+                    const value = root.style.getPropertyValue(control.cssVar) || computedStyle.getPropertyValue(control.cssVar);
+                    if (value && control.type === 'color') {
+                        element.value = value.trim();
+                    } else if (value && control.type === 'select') {
+                        element.value = value.trim();
+                    }
+                }
+            });
+
+            // Mettre à jour la disposition des icônes
+            const savedLayout = localStorage.getItem('icon-layout');
+            if (savedLayout) {
+                document.getElementById('icon-layout').value = savedLayout;
+                applyIconLayout(savedLayout);
+            }
+
+            const savedSpacing = localStorage.getItem('icon-spacing');
+            if (savedSpacing) {
+                document.getElementById('icon-spacing').value = savedSpacing;
+                document.getElementById('icon-spacing-value').textContent = savedSpacing + 'px';
+            }
+        }
+
+        // ===================================
+        // CAPTURER LE STYLE ACTUEL
+        // ===================================
+
+        function captureCurrentStyle() {
+            const root = document.documentElement;
+            const desktop = document.getElementById('desktop');
+            const computedStyle = getComputedStyle(root);
+
+            // Capturer toutes les variables CSS
+            const cssVars = [
+                '--desktop-bg', '--window-bg', '--window-content-bg',
+                '--window-border', '--window-border-dark', '--title-bar-active',
+                '--title-bar-text', '--button-bg', '--button-hover',
+                '--taskbar-bg', '--text-color', '--window-border-width',
+                '--window-border-radius', '--button-border-radius', '--main-font',
+                '--icon-border-width', '--icon-border-color', '--icon-text-color',
+                '--taskbar-border-width', '--taskbar-border-color',
+                '--taskbar-button-border-width', '--taskbar-button-border-color',
+                '--font-smoothing'
+            ];
+
+            const capturedSettings = {};
+
+            // Capturer les valeurs CSS
+            cssVars.forEach(varName => {
+                const value = root.style.getPropertyValue(varName) || computedStyle.getPropertyValue(varName);
+                if (value) {
+                    capturedSettings[varName] = value.trim();
+                }
+            });
+
+            // Capturer l'image d'arrière-plan
+            const bgImage = localStorage.getItem('desktop-bg-image');
+            const bgSize = desktop.style.backgroundSize || localStorage.getItem('desktop-bg-size') || 'cover';
+            const bgPosition = desktop.style.backgroundPosition || localStorage.getItem('desktop-bg-position') || 'center';
+            const bgRepeat = desktop.style.backgroundRepeat || localStorage.getItem('desktop-bg-repeat') || 'no-repeat';
+
+            // Capturer les paramètres de bruit
+            const noiseSettingsCaptured = {
+                enabled: noiseSettings.enabled,
+                type: noiseSettings.type,
+                size: noiseSettings.size,
+                density: noiseSettings.density,
+                opacity: noiseSettings.opacity,
+                blur: noiseSettings.blur,
+                color: noiseSettings.color
+            };
+
+            // Capturer les polices personnalisées
+            const customFontData = localStorage.getItem('custom-font-data');
+            const customFontFormat = localStorage.getItem('custom-font-format');
+            const customFontName = localStorage.getItem('custom-font-name');
+            const googleFontUrl = localStorage.getItem('google-font-url');
+            const googleFontName = localStorage.getItem('google-font-name');
+
+            // Créer l'objet de snapshot complet
+            const snapshot = {
+                timestamp: new Date().toISOString(),
+                cssSettings: capturedSettings,
+                backgroundImage: {
+                    data: bgImage,
+                    size: bgSize,
+                    position: bgPosition,
+                    repeat: bgRepeat
+                },
+                noiseSettings: noiseSettingsCaptured,
+                customFont: {
+                    data: customFontData,
+                    format: customFontFormat,
+                    name: customFontName
+                },
+                googleFont: {
+                    url: googleFontUrl,
+                    name: googleFontName
+                },
+                iconLayout: localStorage.getItem('icon-layout'),
+                iconSpacing: localStorage.getItem('icon-spacing'),
+                iconPositions: localStorage.getItem('icon-positions')
+            };
+
+            // Télécharger le snapshot
+            const dataStr = JSON.stringify(snapshot, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `style-snapshot-${Date.now()}.json`;
+            link.click();
+            URL.revokeObjectURL(url);
+
+            alert('📸 Style capturé avec succès !\n\nLe fichier de configuration a été téléchargé.\nVous pouvez le charger plus tard avec "📂 Charger les paramètres".');
+        }
+
+        // ===================================
+        // EXPORT VERSION PUBLIQUE
+        // ===================================
+
+        function exportPublicVersion() {
+            // Récupérer le HTML actuel
+            const htmlDoc = document.documentElement.cloneNode(true);
+
+            // Supprimer les éléments de personnalisation
+            const elementsToRemove = [
+                '#open-panel-btn',
+                '#customization-panel'
+            ];
+
+            elementsToRemove.forEach(selector => {
+                const element = htmlDoc.querySelector(selector);
+                if (element) {
+                    element.remove();
+                }
+            });
+
+            // Obtenir toutes les valeurs CSS actuelles
+            const root = document.documentElement;
+            const computedStyle = getComputedStyle(root);
+
+            // Récupérer les variables CSS et leurs valeurs
+            const cssVars = [
+                '--desktop-bg', '--window-bg', '--window-content-bg',
+                '--window-border', '--window-border-dark', '--title-bar-active',
+                '--title-bar-text', '--button-bg', '--button-hover',
+                '--taskbar-bg', '--text-color', '--window-border-width',
+                '--window-border-radius', '--button-border-radius', '--main-font',
+                '--icon-border-width', '--icon-border-color', '--icon-text-color',
+                '--taskbar-border-width', '--taskbar-border-color',
+                '--taskbar-button-border-width', '--taskbar-button-border-color',
+                '--font-smoothing'
+            ];
+
+            let inlineStyles = ':root {\n';
+            cssVars.forEach(varName => {
+                const value = root.style.getPropertyValue(varName) || computedStyle.getPropertyValue(varName);
+                if (value) {
+                    inlineStyles += `    ${varName}: ${value};\n`;
+                }
+            });
+            inlineStyles += '}\n';
+
+            // Ajouter les styles d'arrière-plan
+            const desktop = document.getElementById('desktop');
+            const bgImage = desktop.style.backgroundImage;
+            const bgSize = desktop.style.backgroundSize || 'cover';
+            const bgPosition = desktop.style.backgroundPosition || 'center';
+            const bgRepeat = desktop.style.backgroundRepeat || 'no-repeat';
+
+            if (bgImage && bgImage !== 'none') {
+                inlineStyles += `\n#desktop {\n`;
+                inlineStyles += `    background-image: ${bgImage};\n`;
+                inlineStyles += `    background-size: ${bgSize};\n`;
+                inlineStyles += `    background-position: ${bgPosition};\n`;
+                inlineStyles += `    background-repeat: ${bgRepeat};\n`;
+                inlineStyles += `}\n`;
+            }
+
+            // Ajouter les styles du bruit
+            const noiseCanvas = document.getElementById('noise-layer');
+            if (noiseSettings.enabled) {
+                inlineStyles += `\n#noise-layer {\n`;
+                inlineStyles += `    display: block !important;\n`;
+                inlineStyles += `    opacity: ${noiseSettings.opacity / 100};\n`;
+                inlineStyles += `    filter: blur(${noiseSettings.blur}px);\n`;
+                inlineStyles += `}\n`;
+            }
+
+            // Récupérer le canvas de bruit en image
+            let noiseImageData = '';
+            if (noiseSettings.enabled && noiseCanvas) {
+                noiseImageData = noiseCanvas.toDataURL();
+            }
+
+            // Ajouter les polices personnalisées
+            let fontStyles = '';
+            const customFontStyle = document.getElementById('custom-font-style');
+            if (customFontStyle) {
+                fontStyles += customFontStyle.textContent;
+            }
+
+            const googleFontLink = document.getElementById('google-font-link');
+            let googleFontLinkHtml = '';
+            if (googleFontLink) {
+                googleFontLinkHtml = `<link rel="stylesheet" href="${googleFontLink.href}">`;
+            }
+
+            // Trouver la balise <style> dans le clone et ajouter les styles inline
+            const styleTag = htmlDoc.querySelector('style');
+            if (styleTag) {
+                styleTag.textContent = styleTag.textContent + '\n\n/* Styles personnalisés appliqués */\n' + inlineStyles;
+                if (fontStyles) {
+                    styleTag.textContent += '\n\n/* Police personnalisée */\n' + fontStyles;
+                }
+            }
+
+            // Ajouter le lien Google Font si nécessaire
+            if (googleFontLinkHtml) {
+                const head = htmlDoc.querySelector('head');
+                head.insertAdjacentHTML('beforeend', googleFontLinkHtml);
+            }
+
+            // Remplacer le canvas par une image si le bruit est activé
+            if (noiseSettings.enabled && noiseImageData) {
+                const noiseCanvasClone = htmlDoc.querySelector('#noise-layer');
+                if (noiseCanvasClone) {
+                    const img = htmlDoc.createElement('img');
+                    img.id = 'noise-layer';
+                    img.src = noiseImageData;
+                    img.style.cssText = noiseCanvasClone.style.cssText;
+                    noiseCanvasClone.parentNode.replaceChild(img, noiseCanvasClone);
+                }
+            }
+
+            // Supprimer les scripts de personnalisation (garder uniquement les scripts de base)
+            const scripts = htmlDoc.querySelectorAll('script');
+            scripts.forEach(script => {
+                const scriptContent = script.textContent;
+                // Supprimer les fonctions de personnalisation mais garder les fonctions de base
+                const functionsToKeep = [
+                    'initWindows', 'initDesktopIcons', 'initTaskbar',
+                    'initClock', 'initStartMenu', 'openWindow', 'closeWindow',
+                    'focusWindow', 'updateTaskbar', 'applyIconLayout'
+                ];
+
+                // Créer un nouveau script simplifié avec uniquement les fonctions essentielles
+                if (scriptContent.includes('DOMContentLoaded')) {
+                    // Garder uniquement l'initialisation de base
+                    script.textContent = `
+                        let highestZIndex = 1000;
+                        let isDragging = false;
+                        let isResizing = false;
+                        let currentWindow = null;
+                        let offsetX, offsetY;
+
+                        document.addEventListener('DOMContentLoaded', function() {
+                            initWindows();
+                            initDesktopIcons();
+                            initTaskbar();
+                            initClock();
+                            initStartMenu();
+                        });
+
+                        ${scriptContent.match(/function initWindows\(\)[\s\S]*?(?=function [a-zA-Z]|\s*<\/script>)/)?.[0] || ''}
+                        ${scriptContent.match(/function startDrag[\s\S]*?(?=function [a-zA-Z]|$)/g)?.join('') || ''}
+                        ${scriptContent.match(/function startResize[\s\S]*?(?=function [a-zA-Z]|$)/)?.[0] || ''}
+                        ${scriptContent.match(/function onMouseMove[\s\S]*?(?=function [a-zA-Z]|$)/)?.[0] || ''}
+                        ${scriptContent.match(/function stopDragAndResize[\s\S]*?(?=function [a-zA-Z]|$)/)?.[0] || ''}
+                        ${scriptContent.match(/function focusWindow[\s\S]*?(?=function [a-zA-Z]|$)/)?.[0] || ''}
+                        ${scriptContent.match(/function openWindow[\s\S]*?(?=function [a-zA-Z]|$)/)?.[0] || ''}
+                        ${scriptContent.match(/function closeWindow[\s\S]*?(?=function [a-zA-Z]|$)/)?.[0] || ''}
+                        ${scriptContent.match(/function minimizeWindow[\s\S]*?(?=function [a-zA-Z]|$)/)?.[0] || ''}
+                        ${scriptContent.match(/function initDesktopIcons[\s\S]*?(?=function [a-zA-Z]|let |const |var )/)?.[0] || ''}
+                        ${scriptContent.match(/function updateTaskbar[\s\S]*?(?=function [a-zA-Z]|$)/)?.[0] || ''}
+                        ${scriptContent.match(/function initTaskbar[\s\S]*?(?=function [a-zA-Z]|$)/)?.[0] || ''}
+                        ${scriptContent.match(/function initClock[\s\S]*?(?=function [a-zA-Z]|$)/)?.[0] || ''}
+                        ${scriptContent.match(/function initStartMenu[\s\S]*?(?=function [a-zA-Z]|$)/)?.[0] || ''}
+                    `.trim();
+                }
+            });
+
+            // Générer le HTML final
+            const finalHtml = '<!DOCTYPE html>\n' + htmlDoc.outerHTML;
+
+            // Télécharger le fichier
+            const blob = new Blob([finalHtml], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'index.html';
+            link.click();
+            URL.revokeObjectURL(url);
+
+            alert('✅ Version publique exportée avec succès !\n\nLe fichier "index.html" a été téléchargé.\nVous pouvez maintenant le mettre en ligne sur votre serveur web.');
         }
     </script>
 
