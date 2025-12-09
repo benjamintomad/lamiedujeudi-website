@@ -50,24 +50,47 @@ class WindowManager {
         if (startButton && startMenu) {
             startButton.addEventListener('click', (e) => {
                 e.stopPropagation();
-                startMenu.classList.toggle('open');
+                this.toggleStartMenu(startMenu);
             });
 
             document.querySelectorAll('.start-menu-item').forEach(item => {
                 item.addEventListener('click', () => {
                     const windowId = item.dataset.window + '-window';
                     this.openWindow(windowId);
-                    startMenu.classList.remove('open');
+                    this.closeStartMenu(startMenu);
                 });
             });
 
             // Fermer le menu si on clique ailleurs
             document.addEventListener('click', (e) => {
                 if (!startButton.contains(e.target) && !startMenu.contains(e.target)) {
-                    startMenu.classList.remove('open');
+                    this.closeStartMenu(startMenu);
                 }
             });
         }
+    }
+
+    toggleStartMenu(menu) {
+        if (menu.classList.contains('open')) {
+            this.closeStartMenu(menu);
+        } else {
+            this.openStartMenu(menu);
+        }
+    }
+
+    openStartMenu(menu) {
+        menu.classList.remove('closing');
+        menu.classList.add('open');
+    }
+
+    closeStartMenu(menu) {
+        if (!menu.classList.contains('open')) return;
+
+        menu.classList.add('closing');
+
+        setTimeout(() => {
+            menu.classList.remove('open', 'closing');
+        }, 150);
     }
 
     initClock() {
@@ -92,14 +115,65 @@ class WindowManager {
             return;
         }
 
+        // Afficher la fenêtre et lancer l'animation d'ouverture
         win.style.display = 'flex';
+
+        // Positionner et dimensionner la fenêtre intelligemment
+        this.repositionWindow(win);
+
+        win.classList.add('opening');
+
+        // Retirer la classe d'animation après qu'elle soit terminée
+        setTimeout(() => {
+            win.classList.remove('opening');
+        }, 150);
+
         this.focusWindow(win);
         this.updateTaskbar();
     }
 
+    repositionWindow(win) {
+        const viewportWidth = window.innerWidth;
+        const viewportHeight = window.innerHeight;
+        const taskbarHeight = CONFIG.taskbarHeight || 40;
+
+        // Récupérer les dimensions actuelles ou par défaut
+        let width = parseInt(win.style.width) || CONFIG.defaultWindowWidth || 600;
+        let height = parseInt(win.style.height) || CONFIG.defaultWindowHeight || 400;
+
+        // Limiter la largeur à 90% de la largeur du viewport
+        const maxWidth = viewportWidth * 0.9;
+        if (width > maxWidth) {
+            width = maxWidth;
+        }
+
+        // Limiter la hauteur à la hauteur disponible (viewport - taskbar)
+        const maxHeight = viewportHeight - taskbarHeight - 50; // 50px de marge
+        if (height > maxHeight) {
+            height = maxHeight;
+        }
+
+        // Positionner la fenêtre de manière centrée horizontalement et légèrement en haut
+        const left = Math.max(20, (viewportWidth - width) / 2);
+        const top = Math.max(20, Math.min(100, (viewportHeight - height - taskbarHeight) / 4));
+
+        // Appliquer les dimensions et positions
+        win.style.width = width + 'px';
+        win.style.height = height + 'px';
+        win.style.left = left + 'px';
+        win.style.top = top + 'px';
+    }
+
     closeWindow(win) {
-        win.style.display = 'none';
-        this.updateTaskbar();
+        // Lancer l'animation de fermeture
+        win.classList.add('closing');
+
+        // Cacher la fenêtre après l'animation
+        setTimeout(() => {
+            win.style.display = 'none';
+            win.classList.remove('closing');
+            this.updateTaskbar();
+        }, 150);
     }
 
     focusWindow(win) {

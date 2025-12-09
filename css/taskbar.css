@@ -87,10 +87,42 @@
     display: none;
     flex-direction: column;
     z-index: var(--z-start-menu);
+    transform-origin: bottom left;
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+    transition: opacity 0.15s ease, transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 #start-menu.open {
     display: flex;
+    animation: startMenuOpen 0.15s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+#start-menu.closing {
+    animation: startMenuClose 0.15s ease forwards;
+}
+
+/* Animations du menu démarrer */
+@keyframes startMenuOpen {
+    0% {
+        opacity: 0;
+        transform: translateY(10px) scale(0.95);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes startMenuClose {
+    0% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(10px) scale(0.95);
+    }
 }
 
 #start-menu-header {

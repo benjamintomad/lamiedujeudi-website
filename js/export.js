@@ -42,6 +42,38 @@ class Exporter {
     /**
      * Rassemble tous les paramètres depuis localStorage et l'état actuel
      */
+    /**
+     * Collecte le contenu HTML réel de toutes les fenêtres depuis le DOM
+     */
+    collectWindowsContent() {
+        const windows = {};
+
+        // Sélectionner toutes les fenêtres dans le DOM
+        document.querySelectorAll('.window').forEach(win => {
+            const windowId = win.id;
+            if (!windowId) return;
+
+            // Extraire les informations de la fenêtre
+            const titleElement = win.querySelector('.title-bar-title');
+            const contentElement = win.querySelector('.window-content');
+
+            windows[windowId] = {
+                id: windowId,
+                title: titleElement ? titleElement.innerHTML : '',
+                content: contentElement ? contentElement.innerHTML : '',
+                // Conserver aussi les styles inline (position, taille)
+                style: {
+                    top: win.style.top || '100px',
+                    left: win.style.left || '200px',
+                    width: win.style.width || '500px',
+                    height: win.style.height || '300px'
+                }
+            };
+        });
+
+        return windows;
+    }
+
     gatherAllSettings() {
         const settings = {
             cssVariables: {},
@@ -64,7 +96,9 @@ class Exporter {
             googleFont: {
                 url: localStorage.getItem('google-font-url'),
                 name: localStorage.getItem('google-font-name')
-            }
+            },
+            // Collecter le contenu réel des fenêtres depuis le DOM
+            windows: this.collectWindowsContent()
         };
 
         // Collecter TOUTES les variables CSS depuis :root de manière dynamique
@@ -488,14 +522,66 @@ const APP_STATE = {
 function openWindow(windowId) {
     const win = document.getElementById(windowId);
     if (!win) return;
+
+    // Afficher la fenêtre et lancer l'animation d'ouverture
     win.style.display = 'flex';
+
+    // Positionner et dimensionner la fenêtre intelligemment
+    repositionWindow(win);
+
+    win.classList.add('opening');
+
+    // Retirer la classe d'animation après qu'elle soit terminée
+    setTimeout(() => {
+        win.classList.remove('opening');
+    }, 150);
+
     focusWindow(win);
     updateTaskbar();
 }
 
+function repositionWindow(win) {
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const taskbarHeight = CONFIG.taskbarHeight || 40;
+
+    // Récupérer les dimensions actuelles ou par défaut
+    let width = parseInt(win.style.width) || CONFIG.defaultWindowWidth || 600;
+    let height = parseInt(win.style.height) || CONFIG.defaultWindowHeight || 400;
+
+    // Limiter la largeur à 90% de la largeur du viewport
+    const maxWidth = viewportWidth * 0.9;
+    if (width > maxWidth) {
+        width = maxWidth;
+    }
+
+    // Limiter la hauteur à la hauteur disponible (viewport - taskbar)
+    const maxHeight = viewportHeight - taskbarHeight - 50; // 50px de marge
+    if (height > maxHeight) {
+        height = maxHeight;
+    }
+
+    // Positionner la fenêtre de manière centrée horizontalement et légèrement en haut
+    const left = Math.max(20, (viewportWidth - width) / 2);
+    const top = Math.max(20, Math.min(100, (viewportHeight - height - taskbarHeight) / 4));
+
+    // Appliquer les dimensions et positions
+    win.style.width = width + 'px';
+    win.style.height = height + 'px';
+    win.style.left = left + 'px';
+    win.style.top = top + 'px';
+}
+
 function closeWindow(win) {
-    win.style.display = 'none';
-    updateTaskbar();
+    // Lancer l'animation de fermeture
+    win.classList.add('closing');
+
+    // Cacher la fenêtre après l'animation
+    setTimeout(() => {
+        win.style.display = 'none';
+        win.classList.remove('closing');
+        updateTaskbar();
+    }, 150);
 }
 
 function focusWindow(win) {
@@ -630,22 +716,46 @@ document.addEventListener('DOMContentLoaded', function() {
     const startButton = document.getElementById('start-button');
     const startMenu = document.getElementById('start-menu');
 
+    function toggleStartMenu() {
+        if (startMenu.classList.contains('open')) {
+            closeStartMenu();
+        } else {
+            openStartMenu();
+        }
+    }
+
+    function openStartMenu() {
+        startMenu.classList.remove('closing');
+        startMenu.classList.add('open');
+    }
+
+    function closeStartMenu() {
+        if (!startMenu.classList.contains('open')) return;
+
+        startMenu.classList.add('closing');
+
+        setTimeout(function() {
+            startMenu.classList.remove('open', 'closing');
+        }, 150);
+    }
+
     if (startButton && startMenu) {
-        startButton.addEventListener('click', function() {
-            startMenu.classList.toggle('open');
+        startButton.addEventListener('click', function(e) {
+            e.stopPropagation();
+            toggleStartMenu();
         });
 
         document.querySelectorAll('.start-menu-item').forEach(item => {
             item.addEventListener('click', function() {
                 const windowId = this.dataset.window + '-window';
                 openWindow(windowId);
-                startMenu.classList.remove('open');
+                closeStartMenu();
             });
         });
 
         document.addEventListener('click', function(e) {
             if (!startButton.contains(e.target) && !startMenu.contains(e.target)) {
-                startMenu.classList.remove('open');
+                closeStartMenu();
             }
         });
     }
@@ -847,6 +957,37 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     /**
+     * Génère le HTML des fenêtres à partir du contenu collecté
+     */
+    generateWindowsHTML() {
+        if (!this.settings.windows || Object.keys(this.settings.windows).length === 0) {
+            return '<!-- Aucune fenêtre à générer -->';
+        }
+
+        let windowsHTML = '';
+
+        Object.values(this.settings.windows).forEach(win => {
+            windowsHTML += `
+    <!-- Fenêtre ${win.id} -->
+    <div id="${win.id}" class="window" style="display: none; top: ${win.style.top}; left: ${win.style.left}; width: ${win.style.width}; height: ${win.style.height};">
+        <div class="title-bar">
+            <div class="title-bar-title">${win.title}</div>
+            <div class="title-bar-controls">
+                <button class="title-bar-button close-btn">×</button>
+            </div>
+        </div>
+        <div class="window-content">
+${win.content}
+        </div>
+        <div class="resize-handle"></div>
+    </div>
+`;
+        });
+
+        return windowsHTML;
+    }
+
+    /**
      * Génère le HTML autonome complet avec CSS et JS inline
      */
     async generateStandaloneHTML() {
@@ -905,84 +1046,7 @@ ${inlineCSS}
             <span>Contact</span>
         </div>
     </div>
-
-    <!-- Fenêtre About -->
-    <div id="about-window" class="window" style="display: none; top: 100px; left: 200px; width: 500px; height: 300px;">
-        <div class="title-bar">
-            <div class="title-bar-title">🍞 À propos</div>
-            <div class="title-bar-controls">
-                <button class="title-bar-button close-btn">×</button>
-            </div>
-        </div>
-        <div class="window-content">
-            <h1>La mie du jeudi</h1>
-            <p>Boulangerie artisanale depuis 1950.</p>
-            <h2>Nos valeurs</h2>
-            <ul>
-                <li>Ingrédients locaux et bio</li>
-                <li>Fabrication artisanale</li>
-                <li>Recettes traditionnelles</li>
-            </ul>
-        </div>
-        <div class="resize-handle"></div>
-    </div>
-
-    <!-- Fenêtre Products -->
-    <div id="products-window" class="window" style="display: none; top: 150px; left: 250px; width: 600px; height: 400px;">
-        <div class="title-bar">
-            <div class="title-bar-title">🥖 Nos Produits</div>
-            <div class="title-bar-controls">
-                <button class="title-bar-button close-btn">×</button>
-            </div>
-        </div>
-        <div class="window-content">
-            <h1>Notre gamme de produits</h1>
-            <h2>Pains</h2>
-            <ul>
-                <li>Baguette tradition</li>
-                <li>Pain de campagne</li>
-                <li>Pain aux céréales</li>
-                <li>Pain complet</li>
-            </ul>
-            <h2>Viennoiseries</h2>
-            <ul>
-                <li>Croissants pur beurre</li>
-                <li>Pains au chocolat</li>
-                <li>Chaussons aux pommes</li>
-            </ul>
-            <h2>Pâtisseries</h2>
-            <ul>
-                <li>Tartes aux fruits de saison</li>
-                <li>Éclairs</li>
-                <li>Millefeuilles</li>
-            </ul>
-        </div>
-        <div class="resize-handle"></div>
-    </div>
-
-    <!-- Fenêtre Contact -->
-    <div id="contact-window" class="window" style="display: none; top: 200px; left: 300px; width: 500px; height: 350px;">
-        <div class="title-bar">
-            <div class="title-bar-title">📧 Nous contacter</div>
-            <div class="title-bar-controls">
-                <button class="title-bar-button close-btn">×</button>
-            </div>
-        </div>
-        <div class="window-content">
-            <p><strong>Adresse :</strong><br>
-            123 Rue du Pain<br>
-            75000 Paris</p>
-            <p><strong>Téléphone :</strong><br>
-            01 23 45 67 89</p>
-            <p><strong>Email :</strong><br>
-            contact@lamiedujeudi.fr</p>
-            <p><strong>Horaires :</strong><br>
-            Lundi - Samedi : 7h - 20h<br>
-            Dimanche : 7h - 13h</p>
-        </div>
-        <div class="resize-handle"></div>
-    </div>
-
+${this.generateWindowsHTML()}
     <!-- Barre des tâches -->
     <div id="taskbar">
         <button id="start-button">MENU</button>
