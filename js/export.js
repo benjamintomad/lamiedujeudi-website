@@ -45,12 +45,17 @@ class Exporter {
     gatherAllSettings() {
         const settings = {
             cssVariables: {},
-            backgroundImage: localStorage.getItem('desktop-bg-image'),
+            // Récupérer depuis la variable globale en priorité, sinon depuis localStorage
+            backgroundImage: window.currentBackgroundImage || localStorage.getItem('desktop-bg-image'),
             backgroundSize: localStorage.getItem('desktop-bg-size'),
             backgroundPosition: localStorage.getItem('desktop-bg-position'),
             backgroundRepeat: localStorage.getItem('desktop-bg-repeat'),
             noise: JSON.parse(localStorage.getItem('noise-settings') || '{}'),
             noisePosition: localStorage.getItem('noise-z-index'),
+            // Positions et layout des icônes
+            iconPositions: JSON.parse(localStorage.getItem('icon-positions') || '{}'),
+            iconLayout: localStorage.getItem('icon-layout') || 'free',
+            iconSpacing: parseInt(localStorage.getItem('icon-spacing') || '10'),
             customFont: {
                 data: localStorage.getItem('custom-font-data'),
                 format: localStorage.getItem('custom-font-format'),
@@ -62,23 +67,30 @@ class Exporter {
             }
         };
 
-        // Récupérer toutes les variables CSS personnalisées
-        const root = document.documentElement;
-        const computedStyle = getComputedStyle(root);
-        const cssVars = [
-            '--desktop-bg', '--window-bg', '--window-content-bg',
-            '--window-border', '--window-border-dark', '--title-bar-active',
-            '--title-bar-text', '--button-bg', '--button-hover',
-            '--taskbar-bg', '--text-color', '--main-font',
-            '--icon-border-width', '--icon-border-color', '--icon-text-color',
-            '--taskbar-border-width', '--taskbar-border-color',
-            '--taskbar-button-border-width', '--taskbar-button-border-color'
-        ];
+        // Collecter TOUTES les variables CSS depuis :root de manière dynamique
+        const rootStyles = getComputedStyle(document.documentElement);
 
-        cssVars.forEach(varName => {
-            const value = root.style.getPropertyValue(varName) || computedStyle.getPropertyValue(varName);
+        // Récupérer toutes les propriétés CSS custom depuis les stylesheets
+        const allProperties = Array.from(document.styleSheets)
+            .reduce((props, sheet) => {
+                try {
+                    return props.concat(Array.from(sheet.cssRules || []));
+                } catch(e) {
+                    // Ignorer les erreurs CORS pour les feuilles de style externes
+                    return props;
+                }
+            }, [])
+            .filter(rule => rule.selectorText === ':root')
+            .reduce((props, rule) => {
+                return props.concat(Array.from(rule.style));
+            }, [])
+            .filter(prop => prop.startsWith('--'));
+
+        // Ajouter chaque variable CSS trouvée
+        allProperties.forEach(varName => {
+            const value = rootStyles.getPropertyValue(varName).trim();
             if (value) {
-                settings.cssVariables[varName] = value.trim();
+                settings.cssVariables[varName] = value;
             }
         });
 
@@ -348,7 +360,7 @@ Pour toute question, consultez la documentation de l'éditeur.
     /**
      * Génère le CSS inline avec toutes les personnalisations
      */
-    async generateInlineCSS(cssFiles) {
+    async generateInlineCSS(cssFiles, lowResImage = null, noiseImage = null) {
         let inlineCSS = '';
 
         // 1. Ajouter tous les CSS de base
@@ -371,12 +383,13 @@ Pour toute question, consultez la documentation de l'éditeur.
 
         inlineCSS += '}\n\n';
 
-        // 3. Styles pour l'image de fond
+        // 3. Styles pour l'image de fond (low-res d'abord pour progressive loading)
         if (this.settings.backgroundImage) {
-            inlineCSS += '/* ========== Image de fond ========== */\n';
+            inlineCSS += '/* ========== Image de fond (progressive loading) ========== */\n';
             inlineCSS += `#desktop {\n`;
-            // L'image sera déjà en data URL depuis gatherAllSettings()
-            inlineCSS += `    background-image: url('${this.settings.backgroundImage}');\n`;
+            // Utiliser l'image low-res si disponible, sinon l'image complète
+            const imageToUse = lowResImage || this.settings.backgroundImage;
+            inlineCSS += `    background-image: url('${imageToUse}');\n`;
             if (this.settings.backgroundSize) {
                 inlineCSS += `    background-size: ${this.settings.backgroundSize};\n`;
             }
@@ -389,7 +402,32 @@ Pour toute question, consultez la documentation de l'éditeur.
             inlineCSS += '}\n\n';
         }
 
-        // 4. Police personnalisée
+        // 4. Styles pour le noise layer (SANS l'image, chargée en async par JS)
+        if (this.settings.noise && this.settings.noise.enabled) {
+            const opacity = (this.settings.noise.opacity || 30) / 100;
+            const blur = this.settings.noise.blur || 0;
+            const position = this.settings.noise.position || 'under';
+            const zIndex = position === 'over' ? 'var(--z-noise-over)' : 'var(--z-noise-under)';
+
+            inlineCSS += '/* ========== Noise layer (image chargée en async) ========== */\n';
+            inlineCSS += `#noise-layer {\n`;
+            inlineCSS += `    display: block !important; /* Override du display: none de noise.css */\n`;
+            inlineCSS += `    position: fixed;\n`;
+            inlineCSS += `    top: 0;\n`;
+            inlineCSS += `    left: 0;\n`;
+            inlineCSS += `    width: 100%;\n`;
+            inlineCSS += `    height: 100%;\n`;
+            inlineCSS += `    pointer-events: none;\n`;
+            inlineCSS += `    z-index: ${zIndex};\n`;
+            inlineCSS += `    opacity: ${opacity};\n`;
+            if (blur > 0) {
+                inlineCSS += `    filter: blur(${blur}px);\n`;
+            }
+            inlineCSS += `    /* background-image sera définie par JavaScript en async */\n`;
+            inlineCSS += '}\n\n';
+        }
+
+        // 5. Police personnalisée
         if (this.settings.customFont && this.settings.customFont.data && this.settings.customFont.name) {
             inlineCSS += '/* ========== Police personnalisée ========== */\n';
             inlineCSS += `@font-face {\n`;
@@ -397,18 +435,20 @@ Pour toute question, consultez la documentation de l'éditeur.
             inlineCSS += `    src: url('${this.settings.customFont.data}') format('${this.settings.customFont.format}');\n`;
             inlineCSS += `    font-weight: normal;\n`;
             inlineCSS += `    font-style: normal;\n`;
-            inlineCSS += '}\n`;
+            inlineCSS += '}\n';
         }
 
         return inlineCSS;
     }
 
     /**
-     * Génère le JavaScript inline avec NoiseManager et mini système de fenêtres
+     * Génère le JavaScript inline avec mini système de fenêtres (SANS NoiseManager)
+     * @param {boolean} skipNoise - Si true, ne charge pas NoiseManager (pour export avec noise pré-généré)
+     * @param {string} noiseImage - Data URL de l'image de noise pré-générée (pour lazy loading)
      */
-    async generateInlineJS() {
-        // 1. Charger NoiseManager complet
-        const noiseJS = await this.readLocalFile('js/noise.js');
+    async generateInlineJS(skipNoise = false, noiseImage = null) {
+        // 1. Charger NoiseManager seulement si nécessaire (pas pour l'export)
+        const noiseJS = skipNoise ? '' : await this.readLocalFile('js/noise.js');
 
         // 2. Constantes de configuration
         const configJS = `
@@ -556,21 +596,21 @@ function makeWindowResizable(win) {
 }
 `;
 
-        // 4. Code d'initialisation avec paramètres noise sauvegardés
+        // 4. Code d'initialisation avec stratégie de chargement par étapes
         const initJS = `
 // ========== INITIALISATION ==========
 document.addEventListener('DOMContentLoaded', function() {
-    // Initialiser le noise avec les paramètres sauvegardés
-    if (typeof noiseManager !== 'undefined') {
-        noiseManager.init();
+    // ✅ ÉTAPE 1 : Site fonctionnel IMMÉDIATEMENT (sans attendre les images)
 
-        const noiseSettings = ${JSON.stringify(this.settings.noise, null, 8)};
-        if (noiseSettings && Object.keys(noiseSettings).length > 0) {
-            Object.entries(noiseSettings).forEach(([key, value]) => {
-                noiseManager.updateSetting(key, value);
-            });
+    // Appliquer les positions d'icônes sauvegardées
+    const iconPositions = ${JSON.stringify(this.settings.iconPositions)};
+    Object.entries(iconPositions).forEach(([windowId, pos]) => {
+        const icon = document.querySelector('.desktop-icon[data-window="' + windowId + '"]');
+        if (icon && pos.left && pos.top) {
+            icon.style.left = pos.left;
+            icon.style.top = pos.top;
         }
-    }
+    });
 
     // Initialiser l'horloge
     updateClock();
@@ -616,11 +656,194 @@ document.addEventListener('DOMContentLoaded', function() {
         makeWindowResizable(win);
         setupWindowControls(win);
     });
+
+    // ✅ ÉTAPE 2 : Charger l'image de fond (APRÈS que le site soit fonctionnel)
+    ${this.settings.backgroundImage ? `
+    setTimeout(function() {
+        const bgImage = new Image();
+        bgImage.onload = function() {
+            const desktop = document.getElementById('desktop');
+            if (desktop) {
+                desktop.style.backgroundImage = 'url(' + this.src + ')';
+                console.log('✅ Image de fond chargée');
+            }
+        };
+        bgImage.onerror = function() {
+            console.warn('⚠️ Erreur lors du chargement de l\\'image de fond');
+        };
+        bgImage.src = '${this.settings.backgroundImage}';
+    }, 100);
+    ` : ''}
+
+    // ✅ ÉTAPE 3 : Charger le noise (EN DERNIER, après l'image de fond)
+    ${noiseImage ? `
+    setTimeout(function() {
+        const noiseImg = new Image();
+        noiseImg.onload = function() {
+            const noiseLayer = document.getElementById('noise-layer');
+            if (noiseLayer) {
+                noiseLayer.style.backgroundImage = 'url(' + this.src + ')';
+                noiseLayer.style.backgroundRepeat = 'repeat';
+                noiseLayer.style.backgroundSize = '2000px 2000px';
+                console.log('✅ Noise chargé');
+            }
+        };
+        noiseImg.onerror = function() {
+            console.warn('⚠️ Erreur lors du chargement du noise');
+        };
+        noiseImg.src = '${noiseImage}';
+    }, 500);
+    ` : ''}
 });
 `;
 
         // Assembler tout le JavaScript
         return configJS + '\n' + noiseJS + '\n' + miniWindowsJS + '\n' + initJS;
+    }
+
+    /**
+     * Génère une image de noise pré-calculée pour l'export
+     * @param {number} width - Largeur de l'image (default: 2000px)
+     * @param {number} height - Hauteur de l'image (default: 2000px)
+     * @returns {Promise<string>} - Data URL de l'image de noise
+     */
+    async generateNoiseImage(width = 2000, height = 2000) {
+        return new Promise((resolve) => {
+            if (!this.settings.noise || !this.settings.noise.enabled) {
+                resolve(null);
+                return;
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+
+            const noiseSettings = this.settings.noise;
+            const size = noiseSettings.size || 1;
+            const density = (noiseSettings.density || 50) / 100;
+
+            // Générer le noise selon le type
+            switch (noiseSettings.type) {
+                case 'white':
+                    this.generateWhiteNoise(ctx, width, height, size, density);
+                    break;
+                case 'colored':
+                    this.generateColoredNoise(ctx, width, height, size, density);
+                    break;
+                case 'monochrome':
+                    this.generateMonochromeNoise(ctx, width, height, size, density, noiseSettings.color || '#000000');
+                    break;
+                case 'grain':
+                    this.generateGrainNoise(ctx, width, height, size, density);
+                    break;
+                default:
+                    this.generateWhiteNoise(ctx, width, height, size, density);
+            }
+
+            // Convertir en data URL
+            const noiseDataUrl = canvas.toDataURL('image/png');
+            resolve(noiseDataUrl);
+        });
+    }
+
+    // Méthodes de génération de noise (copiées depuis NoiseManager)
+    generateWhiteNoise(ctx, width, height, size, density) {
+        for (let x = 0; x < width; x += size) {
+            for (let y = 0; y < height; y += size) {
+                if (Math.random() < density) {
+                    const brightness = Math.floor(Math.random() * 256);
+                    ctx.fillStyle = `rgb(${brightness}, ${brightness}, ${brightness})`;
+                    ctx.fillRect(x, y, size, size);
+                }
+            }
+        }
+    }
+
+    generateColoredNoise(ctx, width, height, size, density) {
+        for (let x = 0; x < width; x += size) {
+            for (let y = 0; y < height; y += size) {
+                if (Math.random() < density) {
+                    const r = Math.floor(Math.random() * 256);
+                    const g = Math.floor(Math.random() * 256);
+                    const b = Math.floor(Math.random() * 256);
+                    ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+                    ctx.fillRect(x, y, size, size);
+                }
+            }
+        }
+    }
+
+    generateMonochromeNoise(ctx, width, height, size, density, color) {
+        const r = parseInt(color.slice(1, 3), 16);
+        const g = parseInt(color.slice(3, 5), 16);
+        const b = parseInt(color.slice(5, 7), 16);
+
+        for (let x = 0; x < width; x += size) {
+            for (let y = 0; y < height; y += size) {
+                if (Math.random() < density) {
+                    const alpha = Math.random();
+                    ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
+                    ctx.fillRect(x, y, size, size);
+                }
+            }
+        }
+    }
+
+    generateGrainNoise(ctx, width, height, size, density) {
+        for (let x = 0; x < width; x += size) {
+            for (let y = 0; y < height; y += size) {
+                if (Math.random() < density) {
+                    const base = 128;
+                    const variation = 50;
+                    const gray = base + Math.floor((Math.random() - 0.5) * variation);
+                    const alpha = 0.3 + Math.random() * 0.4;
+                    ctx.fillStyle = `rgba(${gray}, ${gray}, ${gray}, ${alpha})`;
+                    ctx.fillRect(x, y, size, size);
+                }
+            }
+        }
+    }
+
+    /**
+     * Génère une version basse résolution d'une image pour le progressive loading
+     * @param {string} imageDataUrl - Data URL de l'image originale
+     * @param {number} maxWidth - Largeur maximale de l'image low-res (default: 100px)
+     * @returns {Promise<string>} - Data URL de l'image compressée
+     */
+    async generateLowResImage(imageDataUrl, maxWidth = 100) {
+        return new Promise((resolve, reject) => {
+            if (!imageDataUrl) {
+                resolve(null);
+                return;
+            }
+
+            const img = new Image();
+            img.onload = function() {
+                // Calculer les nouvelles dimensions
+                const aspectRatio = img.height / img.width;
+                const newWidth = maxWidth;
+                const newHeight = Math.round(newWidth * aspectRatio);
+
+                // Créer un canvas pour redimensionner
+                const canvas = document.createElement('canvas');
+                canvas.width = newWidth;
+                canvas.height = newHeight;
+                const ctx = canvas.getContext('2d');
+
+                // Dessiner l'image redimensionnée
+                ctx.drawImage(img, 0, 0, newWidth, newHeight);
+
+                // Convertir en data URL avec forte compression JPEG
+                const lowResDataUrl = canvas.toDataURL('image/jpeg', 0.5);
+                resolve(lowResDataUrl);
+            };
+            img.onerror = function() {
+                console.error('Erreur lors du chargement de l\'image pour compression');
+                resolve(null);
+            };
+            img.src = imageDataUrl;
+        });
     }
 
     /**
@@ -630,11 +853,18 @@ document.addEventListener('DOMContentLoaded', function() {
         // 1. Charger tous les fichiers CSS
         const cssFiles = await this.readAllCSSFiles();
 
-        // 2. Générer le CSS inline avec toutes les personnalisations
-        const inlineCSS = await this.generateInlineCSS(cssFiles);
+        // 2. PAS de génération d'image low-res automatique
+        // L'utilisateur fournira sa propre image low-res
+        const lowResImage = null;
 
-        // 3. Générer le JavaScript inline
-        const inlineJS = await this.generateInlineJS();
+        // 3. Générer l'image de noise pré-calculée (2000x2000px) - sera chargée en async
+        const noiseImage = await this.generateNoiseImage(2000, 2000);
+
+        // 4. Générer le CSS inline SANS images (pour chargement ultra-rapide)
+        const inlineCSS = await this.generateInlineCSS(cssFiles, null, null);
+
+        // 5. Générer le JavaScript inline avec lazy loading (SANS NoiseManager)
+        const inlineJS = await this.generateInlineJS(true, noiseImage);
 
         // 4. Lien Google Fonts si utilisé
         const googleFontsLink = this.settings.googleFont?.url
@@ -654,49 +884,126 @@ ${inlineCSS}
     </style>
 </head>
 <body>
-    <!-- Canvas pour le bruit -->
-    <canvas id="noise-layer"></canvas>
+    <!-- Calque de bruit (div avec background-image au lieu de canvas) -->
+    <div id="noise-layer"></div>
 
     <!-- Bureau -->
     <div id="desktop">
         <!-- Icônes du bureau -->
-        <div class="desktop-icon" data-app="portfolio">
-            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='80' font-size='80'%3E📁%3C/text%3E%3C/svg%3E" alt="Portfolio">
-            <span>Portfolio</span>
-        </div>
-
-        <div class="desktop-icon" data-app="about">
-            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='80' font-size='80'%3E📋%3C/text%3E%3C/svg%3E" alt="À propos">
+        <div class="desktop-icon" style="top: 20px; left: 20px;" data-window="about">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ctext x='24' y='30' text-anchor='middle' font-size='32'%3E🍞%3C/text%3E%3C/svg%3E" alt="À propos">
             <span>À propos</span>
         </div>
 
-        <div class="desktop-icon" data-app="contact">
-            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='80' font-size='80'%3E✉️%3C/text%3E%3C/svg%3E" alt="Contact">
+        <div class="desktop-icon" style="top: 120px; left: 20px;" data-window="products">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ctext x='24' y='30' text-anchor='middle' font-size='32'%3E🥖%3C/text%3E%3C/svg%3E" alt="Produits">
+            <span>Produits</span>
+        </div>
+
+        <div class="desktop-icon" style="top: 220px; left: 20px;" data-window="contact">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ctext x='24' y='30' text-anchor='middle' font-size='32'%3E📧%3C/text%3E%3C/svg%3E" alt="Contact">
             <span>Contact</span>
         </div>
     </div>
 
+    <!-- Fenêtre About -->
+    <div id="about-window" class="window" style="display: none; top: 100px; left: 200px; width: 500px; height: 300px;">
+        <div class="title-bar">
+            <div class="title-bar-title">🍞 À propos</div>
+            <div class="title-bar-controls">
+                <button class="title-bar-button close-btn">×</button>
+            </div>
+        </div>
+        <div class="window-content">
+            <h1>La mie du jeudi</h1>
+            <p>Boulangerie artisanale depuis 1950.</p>
+            <h2>Nos valeurs</h2>
+            <ul>
+                <li>Ingrédients locaux et bio</li>
+                <li>Fabrication artisanale</li>
+                <li>Recettes traditionnelles</li>
+            </ul>
+        </div>
+        <div class="resize-handle"></div>
+    </div>
+
+    <!-- Fenêtre Products -->
+    <div id="products-window" class="window" style="display: none; top: 150px; left: 250px; width: 600px; height: 400px;">
+        <div class="title-bar">
+            <div class="title-bar-title">🥖 Nos Produits</div>
+            <div class="title-bar-controls">
+                <button class="title-bar-button close-btn">×</button>
+            </div>
+        </div>
+        <div class="window-content">
+            <h1>Notre gamme de produits</h1>
+            <h2>Pains</h2>
+            <ul>
+                <li>Baguette tradition</li>
+                <li>Pain de campagne</li>
+                <li>Pain aux céréales</li>
+                <li>Pain complet</li>
+            </ul>
+            <h2>Viennoiseries</h2>
+            <ul>
+                <li>Croissants pur beurre</li>
+                <li>Pains au chocolat</li>
+                <li>Chaussons aux pommes</li>
+            </ul>
+            <h2>Pâtisseries</h2>
+            <ul>
+                <li>Tartes aux fruits de saison</li>
+                <li>Éclairs</li>
+                <li>Millefeuilles</li>
+            </ul>
+        </div>
+        <div class="resize-handle"></div>
+    </div>
+
+    <!-- Fenêtre Contact -->
+    <div id="contact-window" class="window" style="display: none; top: 200px; left: 300px; width: 500px; height: 350px;">
+        <div class="title-bar">
+            <div class="title-bar-title">📧 Nous contacter</div>
+            <div class="title-bar-controls">
+                <button class="title-bar-button close-btn">×</button>
+            </div>
+        </div>
+        <div class="window-content">
+            <p><strong>Adresse :</strong><br>
+            123 Rue du Pain<br>
+            75000 Paris</p>
+            <p><strong>Téléphone :</strong><br>
+            01 23 45 67 89</p>
+            <p><strong>Email :</strong><br>
+            contact@lamiedujeudi.fr</p>
+            <p><strong>Horaires :</strong><br>
+            Lundi - Samedi : 7h - 20h<br>
+            Dimanche : 7h - 13h</p>
+        </div>
+        <div class="resize-handle"></div>
+    </div>
+
     <!-- Barre des tâches -->
     <div id="taskbar">
-        <button id="start-button">Démarrer</button>
+        <button id="start-button">MENU</button>
         <div id="taskbar-items"></div>
-        <div id="clock">00:00</div>
+        <div id="clock"></div>
     </div>
 
     <!-- Menu Démarrer -->
     <div id="start-menu">
-        <div id="start-menu-header">Menu</div>
+        <div id="start-menu-header">La mie du jeudi</div>
         <div id="start-menu-items">
-            <div class="start-menu-item" data-app="portfolio">
-                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='80' font-size='80'%3E📁%3C/text%3E%3C/svg%3E" alt="">
-                <span>Portfolio</span>
-            </div>
-            <div class="start-menu-item" data-app="about">
-                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='80' font-size='80'%3E📋%3C/text%3E%3C/svg%3E" alt="">
+            <div class="start-menu-item" data-window="about">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ctext y='20' font-size='20'%3E🍞%3C/text%3E%3C/svg%3E" alt="">
                 <span>À propos</span>
             </div>
-            <div class="start-menu-item" data-app="contact">
-                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='80' font-size='80'%3E✉️%3C/text%3E%3C/svg%3E" alt="">
+            <div class="start-menu-item" data-window="products">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ctext y='20' font-size='20'%3E🥖%3C/text%3E%3C/svg%3E" alt="">
+                <span>Produits</span>
+            </div>
+            <div class="start-menu-item" data-window="contact">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ctext y='20' font-size='20'%3E📧%3C/text%3E%3C/svg%3E" alt="">
                 <span>Contact</span>
             </div>
         </div>

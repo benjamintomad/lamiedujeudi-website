@@ -12,7 +12,7 @@
     "--taskbar-bg": "#c3d5fe",
     "--text-color": "#000000",
     "--icon-border-color": "transparent",
-    "--icon-bg-color": "#94c2ff",
+    "--icon-bg-color": "#c2dcff",
     "--icon-bg-hover-color": "#f58a8a",
     "--icon-text-color": "#000000",
     "--taskbar-border-color": "#dfdfdf",
@@ -53,5 +53,5 @@
   },
   "iconLayout": "free",
   "iconSpacing": 10,
-  "timestamp": "2025-12-09T15:43:53.493Z"
+  "timestamp": "2025-12-09T19:13:24.491Z"
 }

@@ -81,7 +81,9 @@ class Editor {
                     reader.onload = (event) => {
                         const imageData = event.target.result;
                         desktop.style.backgroundImage = `url(${imageData})`;
-                        localStorage.setItem('desktop-bg-image', imageData);
+                        // Stocker dans une variable globale au lieu de localStorage
+                        // pour éviter de dépasser le quota avec les grosses images
+                        window.currentBackgroundImage = imageData;
                     };
                     reader.readAsDataURL(file);
                 }
