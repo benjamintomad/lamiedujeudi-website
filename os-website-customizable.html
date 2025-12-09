@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon OS Personnel - Personnalisable</title>
+    <style>
+        /* ===================================
+           VARIABLES CSS - CONTRÔLÉES PAR LE PANNEAU
+           =================================== */
+        :root {
+            /* Couleurs principales */
+            --desktop-bg: #008080;
+            --window-bg: #c0c0c0;
+            --window-border: #dfdfdf;
+            --window-border-dark: #808080;
+            --taskbar-bg: #c0c0c0;
+            --button-bg: #c0c0c0;
+            --button-hover: #e0e0e0;
+            --text-color: #000000;
+            --title-bar-active: #000080;
+            --title-bar-text: #ffffff;
+            --window-content-bg: #ffffff;
+            
+            /* Polices */
+            --main-font: 'Arial', sans-serif;
+            
+            /* Tailles */
+            --taskbar-height: 40px;
+            --title-bar-height: 30px;
+            --window-border-width: 2px;
+            --window-border-radius: 0px;
+            --button-border-radius: 0px;
+            
+            /* Ombres */
+            --window-shadow: 2px 2px 10px rgba(0,0,0,0.3);
+        }
+
+        /* ===================================
+           STRUCTURE DE BASE
+           =================================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--main-font);
+            overflow: hidden;
+            height: 100vh;
+            color: var(--text-color);
+        }
+
+        /* ===================================
+           BUREAU (DESKTOP)
+           =================================== */
+        #desktop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: calc(100% - var(--taskbar-height));
+            background: var(--desktop-bg);
+            background-image: var(--desktop-bg-image, none);
+            background-size: cover;
+            background-position: center;
+            transition: background-color 0.3s ease;
+        }
+
+        /* ===================================
+           ICÔNES DU BUREAU
+           =================================== */
+        .desktop-icon {
+            position: absolute;
+            width: 80px;
+            text-align: center;
+            cursor: pointer;
+            padding: 10px;
+            user-select: none;
+        }
+
+        .desktop-icon:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: var(--button-border-radius);
+        }
+
+        .desktop-icon.selected {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: var(--button-border-radius);
+        }
+
+        .icon-image {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 5px;
+            background: var(--button-bg);
+            border: 2px solid var(--window-border-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            border-radius: var(--button-border-radius);
+        }
+
+        .icon-label {
+            color: var(--title-bar-text);
+            font-size: 12px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.7);
+            word-wrap: break-word;
+        }
+
+        /* ===================================
+           FENÊTRES
+           =================================== */
+        .window {
+            position: absolute;
+            min-width: 300px;
+            min-height: 200px;
+            background: var(--window-bg);
+            border: var(--window-border-width) solid var(--window-border);
+            border-radius: var(--window-border-radius);
+            box-shadow: var(--window-shadow);
+            display: none;
+            flex-direction: column;
+            z-index: 1;
+            transition: box-shadow 0.2s ease;
+        }
+
+        .window.active {
+            display: flex;
+        }
+
+        .window.focused {
+            z-index: 1000;
+        }
+
+        /* Barre de titre */
+        .title-bar {
+            height: var(--title-bar-height);
+            background: var(--title-bar-active);
+            color: var(--title-bar-text);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 10px;
+            cursor: move;
+            user-select: none;
+            border-radius: var(--window-border-radius) var(--window-border-radius) 0 0;
+        }
+
+        .title-bar.inactive {
+            background: var(--window-border-dark);
+        }
+
+        .title-text {
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        /* Boutons de fenêtre */
+        .window-buttons {
+            display: flex;
+            gap: 5px;
+        }
+
+        .window-button {
+            width: 24px;
+            height: 24px;
+            background: var(--button-bg);
+            border: 2px outset var(--window-border);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: var(--button-border-radius);
+            transition: background 0.2s ease;
+        }
+
+        .window-button:hover {
+            background: var(--button-hover);
+        }
+
+        .window-button:active {
+            border-style: inset;
+        }
+
+        /* Contenu de la fenêtre */
+        .window-content {
+            flex: 1;
+            padding: 15px;
+            overflow: auto;
+            background: var(--window-content-bg);
+            border-radius: 0 0 var(--window-border-radius) var(--window-border-radius);
+        }
+
+        /* Poignée de redimensionnement */
+        .resize-handle {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 15px;
+            height: 15px;
+            cursor: nwse-resize;
+            background: linear-gradient(135deg, transparent 50%, var(--window-border-dark) 50%);
+        }
+
+        /* ===================================
+           BARRE DES TÂCHES
+           =================================== */
+        #taskbar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: var(--taskbar-height);
+            background: var(--taskbar-bg);
+            border-top: 2px solid var(--window-border);
+            display: flex;
+            align-items: center;
+            padding: 0 5px;
+            gap: 5px;
+            z-index: 10000;
+        }
+
+        /* Bouton Démarrer */
+        #start-button {
+            padding: 8px 20px;
+            background: var(--button-bg);
+            border: 2px outset var(--window-border);
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            border-radius: var(--button-border-radius);
+            transition: background 0.2s ease;
+        }
+
+        #start-button:hover {
+            background: var(--button-hover);
+        }
+
+        #start-button:active {
+            border-style: inset;
+        }
+
+        /* Tâches ouvertes */
+        .taskbar-item {
+            padding: 8px 15px;
+            background: var(--button-bg);
+            border: 2px outset var(--window-border);
+            cursor: pointer;
+            font-size: 12px;
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            border-radius: var(--button-border-radius);
+            transition: background 0.2s ease;
+        }
+
+        .taskbar-item:hover {
+            background: var(--button-hover);
+        }
+
+        .taskbar-item.active-task {
+            border-style: inset;
+        }
+
+        /* Horloge */
+        #clock {
+            margin-left: auto;
+            padding: 8px 15px;
+            font-size: 13px;
+            border: 2px inset var(--window-border-dark);
+            background: white;
+            border-radius: var(--button-border-radius);
+        }
+
+        /* ===================================
+           MENU DÉMARRER
+           =================================== */
+        #start-menu {
+            position: fixed;
+            bottom: var(--taskbar-height);
+            left: 5px;
+            width: 250px;
+            background: var(--window-bg);
+            border: 2px solid var(--window-border);
+            border-radius: var(--window-border-radius);
+            display: none;
+            flex-direction: column;
+            z-index: 9999;
+            box-shadow: var(--window-shadow);
+        }
+
+        #start-menu.active {
+            display: flex;
+        }
+
+        .menu-item {
+            padding: 12px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--window-border-dark);
+            transition: background 0.2s ease;
+        }
+
+        .menu-item:last-child {
+            border-bottom: none;
+        }
+
+        .menu-item:hover {
+            background: var(--title-bar-active);
+            color: var(--title-bar-text);
+        }
+
+        /* ===================================
+           PANNEAU DE PERSONNALISATION
+           =================================== */
+        #customization-panel {
+            position: fixed;
+            top: 50px;
+            right: -400px;
+            width: 380px;
+            max-height: calc(100vh - 100px);
+            background: white;
+            border: 3px solid #333;
+            border-radius: 10px;
+            box-shadow: -5px 5px 20px rgba(0,0,0,0.4);
+            z-index: 100000;
+            transition: right 0.3s ease;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #customization-panel.open {
+            right: 20px;
+        }
+
+        .panel-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            font-weight: bold;
+            font-size: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-close {
+            background: white;
+            color: #333;
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .panel-close:hover {
+            background: #f0f0f0;
+        }
+
+        .panel-content {
+            padding: 20px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        .control-group h3 {
+            font-size: 14px;
+            color: #667eea;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .control-item {
+            margin-bottom: 15px;
+        }
+
+        .control-item label {
+            display: block;
+            font-size: 13px;
+            color: #555;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .control-item input[type="color"],
+        .control-item input[type="range"],
+        .control-item input[type="number"],
+        .control-item select {
+            width: 100%;
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 13px;
+        }
+
+        .control-item input[type="color"] {
+            height: 45px;
+            cursor: pointer;
+        }
+
+        .control-item input[type="range"] {
+            padding: 0;
+        }
+
+        .range-value {
+            display: inline-block;
+            margin-left: 10px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .preset-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .preset-btn {
+            padding: 10px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 12px;
+            transition: all 0.2s ease;
+        }
+
+        .preset-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .export-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        .export-btn:hover {
+            opacity: 0.9;
+        }
+
+        /* Mode édition des icônes */
+        body.icon-edit-mode .desktop-icon {
+            border: 2px dashed rgba(102, 126, 234, 0.5);
+            background: rgba(102, 126, 234, 0.1) !important;
+        }
+
+        body.icon-edit-mode .desktop-icon:hover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.2) !important;
+        }
+
+        body.icon-edit-mode #desktop::after {
+            content: '✏️ Mode édition activé - Glissez les icônes où vous voulez';
+            position: fixed;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(102, 126, 234, 0.95);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            z-index: 99998;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        /* Bouton flottant pour ouvrir le panneau */
+        #open-panel-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: 3px solid white;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            z-index: 99999;
+            transition: transform 0.2s ease;
+        }
+
+        #open-panel-btn:hover {
+            transform: scale(1.1);
+        }
+
+        /* ===================================
+           UTILITAIRES
+           =================================== */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Scrollbar personnalisée pour le panneau */
+        .panel-content::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .panel-content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        .panel-content::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 4px;
+        }
+
+        .panel-content::-webkit-scrollbar-thumb:hover {
+            background: #764ba2;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- BOUTON POUR OUVRIR LE PANNEAU DE PERSONNALISATION -->
+    <button id="open-panel-btn" title="Personnaliser l'apparence">🎨</button>
+
+    <!-- PANNEAU DE PERSONNALISATION -->
+    <div id="customization-panel">
+        <div class="panel-header">
+            <span>🎨 Personnalisation</span>
+            <button class="panel-close" id="close-panel-btn">×</button>
+        </div>
+        <div class="panel-content">
+            
+            <!-- COULEURS DU BUREAU -->
+            <div class="control-group">
+                <h3>🖥️ Bureau</h3>
+                <div class="control-item">
+                    <label>Couleur de fond</label>
+                    <input type="color" id="desktop-bg" value="#008080">
+                </div>
+            </div>
+
+            <!-- COULEURS DES FENÊTRES -->
+            <div class="control-group">
+                <h3>🪟 Fenêtres</h3>
+                <div class="control-item">
+                    <label>Fond de la fenêtre</label>
+                    <input type="color" id="window-bg" value="#c0c0c0">
+                </div>
+                <div class="control-item">
+                    <label>Contenu de la fenêtre</label>
+                    <input type="color" id="window-content-bg" value="#ffffff">
+                </div>
+                <div class="control-item">
+                    <label>Bordure claire</label>
+                    <input type="color" id="window-border" value="#dfdfdf">
+                </div>
+                <div class="control-item">
+                    <label>Bordure foncée</label>
+                    <input type="color" id="window-border-dark" value="#808080">
+                </div>
+                <div class="control-item">
+                    <label>Épaisseur de bordure</label>
+                    <input type="range" id="window-border-width" min="0" max="10" value="2">
+                    <span class="range-value" id="border-width-value">2px</span>
+                </div>
+                <div class="control-item">
+                    <label>Arrondi des coins</label>
+                    <input type="range" id="window-border-radius" min="0" max="30" value="0">
+                    <span class="range-value" id="border-radius-value">0px</span>
+                </div>
+            </div>
+
+            <!-- BARRE DE TITRE -->
+            <div class="control-group">
+                <h3>📊 Barre de titre</h3>
+                <div class="control-item">
+                    <label>Couleur active</label>
+                    <input type="color" id="title-bar-active" value="#000080">
+                </div>
+                <div class="control-item">
+                    <label>Couleur du texte</label>
+                    <input type="color" id="title-bar-text" value="#ffffff">
+                </div>
+            </div>
+
+            <!-- BOUTONS -->
+            <div class="control-group">
+                <h3>🔘 Boutons</h3>
+                <div class="control-item">
+                    <label>Couleur de fond</label>
+                    <input type="color" id="button-bg" value="#c0c0c0">
+                </div>
+                <div class="control-item">
+                    <label>Couleur au survol</label>
+                    <input type="color" id="button-hover" value="#e0e0e0">
+                </div>
+                <div class="control-item">
+                    <label>Arrondi des boutons</label>
+                    <input type="range" id="button-border-radius" min="0" max="20" value="0">
+                    <span class="range-value" id="button-radius-value">0px</span>
+                </div>
+            </div>
+
+            <!-- BARRE DES TÂCHES -->
+            <div class="control-group">
+                <h3>📋 Barre des tâches</h3>
+                <div class="control-item">
+                    <label>Couleur de fond</label>
+                    <input type="color" id="taskbar-bg" value="#c0c0c0">
+                </div>
+            </div>
+
+            <!-- POLICE -->
+            <div class="control-group">
+                <h3>✏️ Typographie</h3>
+                <div class="control-item">
+                    <label>Police principale</label>
+                    <select id="main-font">
+                        <option value="'Arial', sans-serif">Arial</option>
+                        <option value="'Helvetica', sans-serif">Helvetica</option>
+                        <option value="'Times New Roman', serif">Times New Roman</option>
+                        <option value="'Georgia', serif">Georgia</option>
+                        <option value="'Courier New', monospace">Courier New</option>
+                        <option value="'Verdana', sans-serif">Verdana</option>
+                        <option value="'Comic Sans MS', cursive">Comic Sans MS</option>
+                        <option value="'Impact', sans-serif">Impact</option>
+                        <option value="'Trebuchet MS', sans-serif">Trebuchet MS</option>
+                    </select>
+                </div>
+                <div class="control-item">
+                    <label>Couleur du texte</label>
+                    <input type="color" id="text-color" value="#000000">
+                </div>
+            </div>
+
+            <!-- PALETTE PERSONNALISÉE -->
+            <div class="control-group">
+                <h3>🎨 Palette personnalisée</h3>
+                <div class="control-item">
+                    <label>Importer une palette (PNG)</label>
+                    <input type="file" id="palette-upload" accept="image/png,image/jpg,image/jpeg" style="padding: 10px; cursor: pointer;">
+                    <p style="font-size: 11px; color: #666; margin-top: 5px;">
+                        Téléchargez une image avec 4 couleurs pour générer un thème automatique
+                    </p>
+                </div>
+                <div id="palette-preview" style="display: none; margin-top: 10px;">
+                    <label style="font-size: 12px; color: #667eea;">Couleurs extraites :</label>
+                    <div id="palette-colors" style="display: flex; gap: 5px; margin-top: 5px;"></div>
+                    <button class="preset-btn" style="width: 100%; margin-top: 10px;" onclick="applyExtractedPalette()">
+                        ✨ Appliquer cette palette
+                    </button>
+                </div>
+            </div>
+
+            <!-- DISPOSITION DES ICÔNES -->
+            <div class="control-group">
+                <h3>📍 Disposition des icônes</h3>
+                <div class="control-item">
+                    <label>Position</label>
+                    <select id="icon-layout">
+                        <option value="left">Colonne gauche</option>
+                        <option value="right">Colonne droite</option>
+                        <option value="top">Ligne en haut</option>
+                        <option value="bottom">Ligne en bas</option>
+                        <option value="grid-left">Grille gauche</option>
+                        <option value="grid-right">Grille droite</option>
+                        <option value="center">Centré</option>
+                        <option value="circle">Cercle</option>
+                        <option value="custom">Personnalisé</option>
+                    </select>
+                </div>
+                <div class="control-item">
+                    <label>Espacement</label>
+                    <input type="range" id="icon-spacing" min="80" max="200" value="100">
+                    <span class="range-value" id="icon-spacing-value">100px</span>
+                </div>
+                <button class="preset-btn" style="width: 100%; margin-top: 10px;" onclick="toggleIconEditMode()">
+                    <span id="edit-mode-text">✏️ Mode édition</span>
+                </button>
+            </div>
+
+            <!-- PRESETS -->
+            <div class="control-group">
+                <h3>🎭 Thèmes prédéfinis</h3>
+                <div class="preset-buttons">
+                    <button class="preset-btn" onclick="applyPreset('classic')">Windows 95</button>
+                    <button class="preset-btn" onclick="applyPreset('modern')">Moderne</button>
+                    <button class="preset-btn" onclick="applyPreset('dark')">Dark Mode</button>
+                    <button class="preset-btn" onclick="applyPreset('pastel')">Pastel</button>
+                    <button class="preset-btn" onclick="applyPreset('neon')">Néon</button>
+                    <button class="preset-btn" onclick="applyPreset('minimal')">Minimaliste</button>
+                </div>
+            </div>
+
+            <!-- EXPORT -->
+            <div class="control-group">
+                <button class="export-btn" onclick="saveSettings()">💾 Sauvegarder les paramètres</button>
+                <button class="export-btn" onclick="loadSettings()">📂 Charger les paramètres</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BUREAU -->
+    <div id="desktop">
+        <!-- ICÔNES DU BUREAU -->
+        <div class="desktop-icon" data-window="window1" style="top: 20px; left: 20px;">
+            <div class="icon-image">📄</div>
+            <div class="icon-label">À propos</div>
+        </div>
+
+        <div class="desktop-icon" data-window="window2" style="top: 120px; left: 20px;">
+            <div class="icon-image">📁</div>
+            <div class="icon-label">Projets</div>
+        </div>
+
+        <div class="desktop-icon" data-window="window3" style="top: 220px; left: 20px;">
+            <div class="icon-image">💼</div>
+            <div class="icon-label">Portfolio</div>
+        </div>
+
+        <div class="desktop-icon" data-window="window4" style="top: 320px; left: 20px;">
+            <div class="icon-image">✉️</div>
+            <div class="icon-label">Contact</div>
+        </div>
+
+        <div class="desktop-icon" data-window="window5" style="top: 420px; left: 20px;">
+            <div class="icon-image">🎨</div>
+            <div class="icon-label">Style</div>
+        </div>
+    </div>
+
+    <!-- FENÊTRES -->
+    
+    <!-- Fenêtre 1: À propos -->
+    <div id="window1" class="window" style="top: 100px; left: 150px; width: 500px; height: 400px;">
+        <div class="title-bar">
+            <span class="title-text">À propos de moi</span>
+            <div class="window-buttons">
+                <div class="window-button close-btn">×</div>
+            </div>
+        </div>
+        <div class="window-content">
+            <h2>Bienvenue !</h2>
+            <p>Ceci est votre système d'exploitation personnel entièrement personnalisable.</p>
+            <p>Utilisez le bouton 🎨 en haut à droite pour personnaliser l'apparence.</p>
+            <br>
+            <p><strong>Fonctionnalités :</strong></p>
+            <ul>
+                <li>Fenêtres déplaçables et redimensionnables</li>
+                <li>Personnalisation complète des couleurs</li>
+                <li>Styles de fenêtres personnalisables</li>
+                <li>Thèmes prédéfinis</li>
+                <li>Sauvegarde de vos paramètres</li>
+            </ul>
+        </div>
+        <div class="resize-handle"></div>
+    </div>
+
+    <!-- Fenêtre 2: Projets -->
+    <div id="window2" class="window" style="top: 150px; left: 250px; width: 600px; height: 450px;">
+        <div class="title-bar">
+            <span class="title-text">Mes Projets</span>
+            <div class="window-buttons">
+                <div class="window-button close-btn">×</div>
+            </div>
+        </div>
+        <div class="window-content">
+            <h2>Liste de projets</h2>
+            <hr>
+            <h3>Projet 1</h3>
+            <p>Description du projet 1...</p>
+            <br>
+            <h3>Projet 2</h3>
+            <p>Description du projet 2...</p>
+            <br>
+            <h3>Projet 3</h3>
+            <p>Description du projet 3...</p>
+        </div>
+        <div class="resize-handle"></div>
+    </div>
+
+    <!-- Fenêtre 3: Portfolio -->
+    <div id="window3" class="window" style="top: 200px; left: 350px; width: 500px; height: 400px;">
+        <div class="title-bar">
+            <span class="title-text">Portfolio</span>
+            <div class="window-buttons">
+                <div class="window-button close-btn">×</div>
+            </div>
+        </div>
+        <div class="window-content">
+            <h2>Mon Portfolio</h2>
+            <p>Ajoutez vos travaux, images, liens ici...</p>
+            <br>
+            <p>Vous pouvez intégrer des images avec &lt;img src="..."&gt;</p>
+        </div>
+        <div class="resize-handle"></div>
+    </div>
+
+    <!-- Fenêtre 4: Contact -->
+    <div id="window4" class="window" style="top: 250px; left: 450px; width: 400px; height: 350px;">
+        <div class="title-bar">
+            <span class="title-text">Contact</span>
+            <div class="window-buttons">
+                <div class="window-button close-btn">×</div>
+            </div>
+        </div>
+        <div class="window-content">
+            <h2>Contactez-moi</h2>
+            <p><strong>Email :</strong> votre@email.com</p>
+            <p><strong>Téléphone :</strong> +33 X XX XX XX XX</p>
+            <p><strong>LinkedIn :</strong> <a href="#">Votre profil</a></p>
+            <p><strong>GitHub :</strong> <a href="#">Votre GitHub</a></p>
+        </div>
+        <div class="resize-handle"></div>
+    </div>
+
+    <!-- Fenêtre 5: Guide de style -->
+    <div id="window5" class="window" style="top: 80px; left: 500px; width: 550px; height: 500px;">
+        <div class="title-bar">
+            <span class="title-text">Guide de personnalisation</span>
+            <div class="window-buttons">
+                <div class="window-button close-btn">×</div>
+            </div>
+        </div>
+        <div class="window-content">
+            <h2>🎨 Comment personnaliser votre OS</h2>
+            <p>Cliquez sur le bouton 🎨 en haut à droite pour ouvrir le panneau de personnalisation.</p>
+            <br>
+            <h3>Options disponibles :</h3>
+            <ul>
+                <li><strong>Bureau :</strong> Changez la couleur de fond</li>
+                <li><strong>Fenêtres :</strong> Personnalisez les couleurs, bordures et arrondis</li>
+                <li><strong>Barre de titre :</strong> Modifiez la couleur de la barre active</li>
+                <li><strong>Boutons :</strong> Changez leur apparence et leur forme</li>
+                <li><strong>Police :</strong> Choisissez votre typographie préférée</li>
+            </ul>
+            <br>
+            <h3>Thèmes prédéfinis :</h3>
+            <p>Essayez les thèmes prédéfinis pour changer rapidement l'apparence complète :</p>
+            <ul>
+                <li>Windows 95 - Le classique nostalgique</li>
+                <li>Moderne - Design épuré et contemporain</li>
+                <li>Dark Mode - Pour les yeux sensibles</li>
+                <li>Pastel - Doux et apaisant</li>
+                <li>Néon - Futuriste et lumineux</li>
+                <li>Minimaliste - Simplicité et élégance</li>
+            </ul>
+            <br>
+            <h3>Sauvegarde :</h3>
+            <p>Vos paramètres sont automatiquement sauvegardés dans votre navigateur. Utilisez aussi les boutons de sauvegarde/chargement pour exporter votre configuration.</p>
+        </div>
+        <div class="resize-handle"></div>
+    </div>
+
+    <!-- BARRE DES TÂCHES -->
+    <div id="taskbar">
+        <div id="start-button">🚀 Démarrer</div>
+        <div id="taskbar-items"></div>
+        <div id="clock">00:00</div>
+    </div>
+
+    <!-- MENU DÉMARRER -->
+    <div id="start-menu">
+        <div class="menu-item" data-window="window1">📄 À propos</div>
+        <div class="menu-item" data-window="window2">📁 Projets</div>
+        <div class="menu-item" data-window="window3">💼 Portfolio</div>
+        <div class="menu-item" data-window="window4">✉️ Contact</div>
+        <div class="menu-item" data-window="window5">🎨 Guide de style</div>
+    </div>
+
+    <script>
+        // ===================================
+        // GESTION DES FENÊTRES
+        // ===================================
+        
+        let highestZIndex = 1000;
+        let isDragging = false;
+        let isResizing = false;
+        let currentWindow = null;
+        let offsetX, offsetY;
+
+        // Initialisation
+        document.addEventListener('DOMContentLoaded', function() {
+            initWindows();
+            initDesktopIcons();
+            initTaskbar();
+            initClock();
+            initStartMenu();
+            initCustomizationPanel();
+            loadSettingsFromStorage();
+        });
+
+        // Initialiser les fenêtres
+        function initWindows() {
+            const windows = document.querySelectorAll('.window');
+            
+            windows.forEach(window => {
+                const titleBar = window.querySelector('.title-bar');
+                titleBar.addEventListener('mousedown', startDrag);
+                
+                const closeBtn = window.querySelector('.close-btn');
+                closeBtn.addEventListener('click', () => closeWindow(window));
+                
+                const resizeHandle = window.querySelector('.resize-handle');
+                if (resizeHandle) {
+                    resizeHandle.addEventListener('mousedown', startResize);
+                }
+                
+                window.addEventListener('mousedown', () => focusWindow(window));
+            });
+
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', stopDragAndResize);
+        }
+
+        function startDrag(e) {
+            if (e.target.closest('.window-button')) return;
+            
+            isDragging = true;
+            currentWindow = e.target.closest('.window');
+            focusWindow(currentWindow);
+            
+            const rect = currentWindow.getBoundingClientRect();
+            offsetX = e.clientX - rect.left;
+            offsetY = e.clientY - rect.top;
+            
+            currentWindow.style.cursor = 'move';
+            e.preventDefault();
+        }
+
+        function startResize(e) {
+            isResizing = true;
+            currentWindow = e.target.closest('.window');
+            focusWindow(currentWindow);
+            
+            offsetX = e.clientX;
+            offsetY = e.clientY;
+            
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        function onMouseMove(e) {
+            if (isDragging && currentWindow) {
+                const newX = e.clientX - offsetX;
+                const newY = e.clientY - offsetY;
+                
+                const maxX = window.innerWidth - currentWindow.offsetWidth;
+                const maxY = window.innerHeight - 40 - currentWindow.offsetHeight;
+                
+                currentWindow.style.left = Math.max(0, Math.min(newX, maxX)) + 'px';
+                currentWindow.style.top = Math.max(0, Math.min(newY, maxY)) + 'px';
+            }
+            
+            if (isResizing && currentWindow) {
+                const deltaX = e.clientX - offsetX;
+                const deltaY = e.clientY - offsetY;
+                
+                const newWidth = currentWindow.offsetWidth + deltaX;
+                const newHeight = currentWindow.offsetHeight + deltaY;
+                
+                if (newWidth > 300) {
+                    currentWindow.style.width = newWidth + 'px';
+                    offsetX = e.clientX;
+                }
+                
+                if (newHeight > 200) {
+                    currentWindow.style.height = newHeight + 'px';
+                    offsetY = e.clientY;
+                }
+            }
+        }
+
+        function stopDragAndResize() {
+            if (currentWindow) {
+                currentWindow.style.cursor = '';
+            }
+            isDragging = false;
+            isResizing = false;
+            currentWindow = null;
+        }
+
+        function focusWindow(window) {
+            document.querySelectorAll('.window').forEach(w => {
+                w.classList.remove('focused');
+                w.querySelector('.title-bar').classList.add('inactive');
+            });
+            
+            window.style.zIndex = ++highestZIndex;
+            window.classList.add('focused');
+            window.querySelector('.title-bar').classList.remove('inactive');
+            
+            updateTaskbar();
+        }
+
+        function openWindow(windowId) {
+            const window = document.getElementById(windowId);
+            if (window) {
+                window.classList.add('active');
+                focusWindow(window);
+                updateTaskbar();
+            }
+        }
+
+        function closeWindow(window) {
+            window.classList.remove('active');
+            updateTaskbar();
+        }
+
+        function minimizeWindow(window) {
+            window.classList.remove('active');
+            updateTaskbar();
+        }
+
+        function maximizeWindow(window) {
+            if (window.dataset.maximized === 'true') {
+                window.style.top = window.dataset.oldTop;
+                window.style.left = window.dataset.oldLeft;
+                window.style.width = window.dataset.oldWidth;
+                window.style.height = window.dataset.oldHeight;
+                window.dataset.maximized = 'false';
+            } else {
+                window.dataset.oldTop = window.style.top;
+                window.dataset.oldLeft = window.style.left;
+                window.dataset.oldWidth = window.style.width;
+                window.dataset.oldHeight = window.style.height;
+                
+                window.style.top = '0';
+                window.style.left = '0';
+                window.style.width = '100%';
+                window.style.height = 'calc(100% - 40px)';
+                window.dataset.maximized = 'true';
+            }
+        }
+
+        // ===================================
+        // ICÔNES DU BUREAU
+        // ===================================
+        
+        let isIconEditMode = false;
+        let draggedIcon = null;
+        let iconClickTimer = null;
+        
+        function initDesktopIcons() {
+            const icons = document.querySelectorAll('.desktop-icon');
+            
+            icons.forEach(icon => {
+                icon.addEventListener('click', function(e) {
+                    if (isIconEditMode) return;
+                    e.stopPropagation();
+                    
+                    // Désélectionner les autres icônes
+                    document.querySelectorAll('.desktop-icon').forEach(i => i.classList.remove('selected'));
+                    this.classList.add('selected');
+                    
+                    // Ouvrir la fenêtre immédiatement en 1 clic
+                    const windowId = this.dataset.window;
+                    openWindow(windowId);
+                });
+
+                // Drag and drop pour mode édition
+                icon.addEventListener('mousedown', function(e) {
+                    if (!isIconEditMode) return;
+                    e.preventDefault();
+                    draggedIcon = this;
+                    
+                    const rect = this.getBoundingClientRect();
+                    const offsetX = e.clientX - rect.left;
+                    const offsetY = e.clientY - rect.top;
+                    
+                    const moveIcon = (e) => {
+                        if (!draggedIcon) return;
+                        const newX = e.clientX - offsetX;
+                        const newY = e.clientY - offsetY;
+                        
+                        // Limiter aux bords du bureau
+                        const maxX = window.innerWidth - draggedIcon.offsetWidth;
+                        const maxY = window.innerHeight - 40 - draggedIcon.offsetHeight;
+                        
+                        draggedIcon.style.left = Math.max(0, Math.min(newX, maxX)) + 'px';
+                        draggedIcon.style.top = Math.max(0, Math.min(newY, maxY)) + 'px';
+                    };
+                    
+                    const stopDrag = () => {
+                        draggedIcon = null;
+                        document.removeEventListener('mousemove', moveIcon);
+                        document.removeEventListener('mouseup', stopDrag);
+                        saveIconPositions();
+                    };
+                    
+                    document.addEventListener('mousemove', moveIcon);
+                    document.addEventListener('mouseup', stopDrag);
+                });
+            });
+            
+            document.getElementById('desktop').addEventListener('click', function() {
+                if (!isIconEditMode) {
+                    document.querySelectorAll('.desktop-icon').forEach(i => i.classList.remove('selected'));
+                }
+            });
+            
+            // Charger les positions sauvegardées
+            loadIconPositions();
+        }
+
+        function toggleIconEditMode() {
+            isIconEditMode = !isIconEditMode;
+            document.body.classList.toggle('icon-edit-mode', isIconEditMode);
+            
+            const editText = document.getElementById('edit-mode-text');
+            if (isIconEditMode) {
+                editText.textContent = '✅ Terminer l\'édition';
+            } else {
+                editText.textContent = '✏️ Mode édition';
+            }
+        }
+
+        function applyIconLayout(layout) {
+            const icons = Array.from(document.querySelectorAll('.desktop-icon'));
+            const spacing = parseInt(document.getElementById('icon-spacing').value) || 100;
+            
+            icons.forEach((icon, index) => {
+                switch(layout) {
+                    case 'left':
+                        icon.style.left = '20px';
+                        icon.style.top = (20 + index * spacing) + 'px';
+                        break;
+                    
+                    case 'right':
+                        icon.style.left = (window.innerWidth - 100) + 'px';
+                        icon.style.top = (20 + index * spacing) + 'px';
+                        break;
+                    
+                    case 'top':
+                        icon.style.left = (20 + index * spacing) + 'px';
+                        icon.style.top = '20px';
+                        break;
+                    
+                    case 'bottom':
+                        icon.style.left = (20 + index * spacing) + 'px';
+                        icon.style.top = (window.innerHeight - 140) + 'px';
+                        break;
+                    
+                    case 'grid-left':
+                        const leftCol = index % 2;
+                        const leftRow = Math.floor(index / 2);
+                        icon.style.left = (20 + leftCol * spacing) + 'px';
+                        icon.style.top = (20 + leftRow * spacing) + 'px';
+                        break;
+                    
+                    case 'grid-right':
+                        const rightCol = index % 2;
+                        const rightRow = Math.floor(index / 2);
+                        icon.style.left = (window.innerWidth - 100 - (1 - rightCol) * spacing) + 'px';
+                        icon.style.top = (20 + rightRow * spacing) + 'px';
+                        break;
+                    
+                    case 'center':
+                        const centerCol = index % 3;
+                        const centerRow = Math.floor(index / 3);
+                        icon.style.left = (window.innerWidth / 2 - spacing + centerCol * spacing) + 'px';
+                        icon.style.top = (window.innerHeight / 2 - 100 + centerRow * spacing) + 'px';
+                        break;
+                    
+                    case 'circle':
+                        const angle = (index / icons.length) * 2 * Math.PI;
+                        const radius = Math.min(window.innerWidth, window.innerHeight - 80) / 3;
+                        const centerX = window.innerWidth / 2;
+                        const centerY = (window.innerHeight - 40) / 2;
+                        icon.style.left = (centerX + Math.cos(angle) * radius - 40) + 'px';
+                        icon.style.top = (centerY + Math.sin(angle) * radius - 40) + 'px';
+                        break;
+                    
+                    case 'custom':
+                        // Ne rien faire, garder les positions actuelles
+                        break;
+                }
+            });
+            
+            if (layout !== 'custom') {
+                saveIconPositions();
+            }
+        }
+
+        function saveIconPositions() {
+            const positions = {};
+            document.querySelectorAll('.desktop-icon').forEach(icon => {
+                const id = icon.dataset.window;
+                positions[id] = {
+                    left: icon.style.left,
+                    top: icon.style.top
+                };
+            });
+            localStorage.setItem('icon-positions', JSON.stringify(positions));
+        }
+
+        function loadIconPositions() {
+            const saved = localStorage.getItem('icon-positions');
+            if (saved) {
+                const positions = JSON.parse(saved);
+                document.querySelectorAll('.desktop-icon').forEach(icon => {
+                    const id = icon.dataset.window;
+                    if (positions[id]) {
+                        icon.style.left = positions[id].left;
+                        icon.style.top = positions[id].top;
+                    }
+                });
+            }
+        }
+
+        // ===================================
+        // BARRE DES TÂCHES
+        // ===================================
+        
+        function updateTaskbar() {
+            const taskbarItems = document.getElementById('taskbar-items');
+            taskbarItems.innerHTML = '';
+            
+            const activeWindows = document.querySelectorAll('.window.active');
+            
+            activeWindows.forEach(window => {
+                const item = document.createElement('div');
+                item.className = 'taskbar-item';
+                item.textContent = window.querySelector('.title-text').textContent;
+                
+                if (window.classList.contains('focused')) {
+                    item.classList.add('active-task');
+                }
+                
+                item.addEventListener('click', () => {
+                    if (window.classList.contains('focused')) {
+                        minimizeWindow(window);
+                    } else {
+                        openWindow(window.id);
+                    }
+                });
+                
+                taskbarItems.appendChild(item);
+            });
+        }
+
+        function initTaskbar() {
+            updateTaskbar();
+        }
+
+        // ===================================
+        // HORLOGE
+        // ===================================
+        
+        function initClock() {
+            function updateClock() {
+                const now = new Date();
+                const hours = String(now.getHours()).padStart(2, '0');
+                const minutes = String(now.getMinutes()).padStart(2, '0');
+                document.getElementById('clock').textContent = `${hours}:${minutes}`;
+            }
+            
+            updateClock();
+            setInterval(updateClock, 1000);
+        }
+
+        // ===================================
+        // MENU DÉMARRER
+        // ===================================
+        
+        function initStartMenu() {
+            const startButton = document.getElementById('start-button');
+            const startMenu = document.getElementById('start-menu');
+            
+            startButton.addEventListener('click', function(e) {
+                e.stopPropagation();
+                startMenu.classList.toggle('active');
+            });
+            
+            document.addEventListener('click', function() {
+                startMenu.classList.remove('active');
+            });
+            
+            const menuItems = startMenu.querySelectorAll('.menu-item');
+            menuItems.forEach(item => {
+                item.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const windowId = this.dataset.window;
+                    openWindow(windowId);
+                    startMenu.classList.remove('active');
+                });
+            });
+        }
+
+        // ===================================
+        // PANNEAU DE PERSONNALISATION
+        // ===================================
+        
+        let extractedPalette = [];
+        
+        function initCustomizationPanel() {
+            const openBtn = document.getElementById('open-panel-btn');
+            const closeBtn = document.getElementById('close-panel-btn');
+            const panel = document.getElementById('customization-panel');
+            
+            openBtn.addEventListener('click', () => {
+                panel.classList.add('open');
+            });
+            
+            closeBtn.addEventListener('click', () => {
+                panel.classList.remove('open');
+            });
+            
+            // Connexion des contrôles
+            setupColorControl('desktop-bg', '--desktop-bg');
+            setupColorControl('window-bg', '--window-bg');
+            setupColorControl('window-content-bg', '--window-content-bg');
+            setupColorControl('window-border', '--window-border');
+            setupColorControl('window-border-dark', '--window-border-dark');
+            setupColorControl('title-bar-active', '--title-bar-active');
+            setupColorControl('title-bar-text', '--title-bar-text');
+            setupColorControl('button-bg', '--button-bg');
+            setupColorControl('button-hover', '--button-hover');
+            setupColorControl('taskbar-bg', '--taskbar-bg');
+            setupColorControl('text-color', '--text-color');
+            
+            setupRangeControl('window-border-width', '--window-border-width', 'px', 'border-width-value');
+            setupRangeControl('window-border-radius', '--window-border-radius', 'px', 'border-radius-value');
+            setupRangeControl('button-border-radius', '--button-border-radius', 'px', 'button-radius-value');
+            
+            setupSelectControl('main-font', '--main-font');
+            
+            // Contrôles de disposition des icônes
+            const layoutSelect = document.getElementById('icon-layout');
+            layoutSelect.addEventListener('change', (e) => {
+                applyIconLayout(e.target.value);
+                localStorage.setItem('icon-layout', e.target.value);
+            });
+            
+            const iconSpacing = document.getElementById('icon-spacing');
+            const iconSpacingValue = document.getElementById('icon-spacing-value');
+            iconSpacing.addEventListener('input', (e) => {
+                iconSpacingValue.textContent = e.target.value + 'px';
+                const currentLayout = layoutSelect.value;
+                if (currentLayout !== 'custom') {
+                    applyIconLayout(currentLayout);
+                }
+                localStorage.setItem('icon-spacing', e.target.value);
+            });
+            
+            // Charger la disposition sauvegardée
+            const savedLayout = localStorage.getItem('icon-layout');
+            if (savedLayout) {
+                layoutSelect.value = savedLayout;
+            }
+            
+            const savedSpacing = localStorage.getItem('icon-spacing');
+            if (savedSpacing) {
+                iconSpacing.value = savedSpacing;
+                iconSpacingValue.textContent = savedSpacing + 'px';
+            }
+            
+            // Upload de palette personnalisée
+            const paletteUpload = document.getElementById('palette-upload');
+            paletteUpload.addEventListener('change', handlePaletteUpload);
+        }
+        
+        function handlePaletteUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    extractColorsFromImage(img);
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function extractColorsFromImage(img) {
+            // Créer un canvas pour analyser l'image
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Utiliser la taille originale mais limiter pour performance
+            const maxSize = 400;
+            let width = img.width;
+            let height = img.height;
+            
+            if (width > maxSize || height > maxSize) {
+                const ratio = Math.min(maxSize / width, maxSize / height);
+                width = Math.floor(width * ratio);
+                height = Math.floor(height * ratio);
+            }
+            
+            canvas.width = width;
+            canvas.height = height;
+            
+            ctx.drawImage(img, 0, 0, width, height);
+            const imageData = ctx.getImageData(0, 0, width, height);
+            const pixels = imageData.data;
+            
+            // Extraire toutes les couleurs EXACTES (pas de quantification)
+            const colorMap = {};
+            for (let i = 0; i < pixels.length; i += 4) {
+                const r = pixels[i];
+                const g = pixels[i + 1];
+                const b = pixels[i + 2];
+                const a = pixels[i + 3];
+                
+                // Ignorer les pixels transparents
+                if (a < 128) continue;
+                
+                // Utiliser les valeurs RGB exactes
+                const key = `${r},${g},${b}`;
+                colorMap[key] = (colorMap[key] || 0) + 1;
+            }
+            
+            // Si on a peu de couleurs (palette), les prendre toutes
+            const uniqueColors = Object.keys(colorMap).length;
+            
+            let colors;
+            if (uniqueColors <= 10) {
+                // C'est probablement une palette simple, prendre les couleurs exactes
+                colors = Object.entries(colorMap)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 4)
+                    .map(([color]) => {
+                        const [r, g, b] = color.split(',').map(Number);
+                        return rgbToHex(r, g, b);
+                    });
+            } else {
+                // Image complexe, quantifier pour extraire dominantes
+                const quantizedMap = {};
+                for (let i = 0; i < pixels.length; i += 4) {
+                    const r = pixels[i];
+                    const g = pixels[i + 1];
+                    const b = pixels[i + 2];
+                    const a = pixels[i + 3];
+                    
+                    if (a < 128) continue;
+                    
+                    // Quantifier les couleurs pour regrouper les similaires
+                    const qr = Math.round(r / 32) * 32;
+                    const qg = Math.round(g / 32) * 32;
+                    const qb = Math.round(b / 32) * 32;
+                    
+                    const key = `${qr},${qg},${qb}`;
+                    quantizedMap[key] = (quantizedMap[key] || 0) + 1;
+                }
+                
+                colors = Object.entries(quantizedMap)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 4)
+                    .map(([color]) => {
+                        const [r, g, b] = color.split(',').map(Number);
+                        return rgbToHex(r, g, b);
+                    });
+            }
+            
+            extractedPalette = colors;
+            displayExtractedPalette(colors);
+        }
+        
+        function rgbToHex(r, g, b) {
+            return '#' + [r, g, b].map(x => {
+                const hex = x.toString(16);
+                return hex.length === 1 ? '0' + hex : hex;
+            }).join('');
+        }
+        
+        function displayExtractedPalette(colors) {
+            const preview = document.getElementById('palette-preview');
+            const colorsContainer = document.getElementById('palette-colors');
+            
+            colorsContainer.innerHTML = '';
+            colors.forEach(color => {
+                const colorBox = document.createElement('div');
+                colorBox.style.cssText = `
+                    width: 60px;
+                    height: 60px;
+                    background: ${color};
+                    border-radius: 8px;
+                    border: 2px solid #ddd;
+                    flex: 1;
+                `;
+                colorsContainer.appendChild(colorBox);
+            });
+            
+            preview.style.display = 'block';
+        }
+        
+        function applyExtractedPalette() {
+            if (extractedPalette.length < 4) {
+                alert('Veuillez d\'abord télécharger une image');
+                return;
+            }
+            
+            // Trier les couleurs par luminosité
+            const sortedByBrightness = [...extractedPalette].sort((a, b) => {
+                return getBrightness(b) - getBrightness(a);
+            });
+            
+            // Application intelligente des couleurs
+            const [lightest, light, dark, darkest] = sortedByBrightness;
+            
+            // Appliquer le thème
+            const themeSettings = {
+                '--desktop-bg': light,
+                '--window-bg': lightest,
+                '--window-content-bg': '#ffffff',
+                '--window-border': lightest,
+                '--window-border-dark': dark,
+                '--title-bar-active': darkest,
+                '--title-bar-text': lightest,
+                '--button-bg': light,
+                '--button-hover': lightest,
+                '--taskbar-bg': light,
+                '--text-color': darkest,
+            };
+            
+            Object.entries(themeSettings).forEach(([key, value]) => {
+                document.documentElement.style.setProperty(key, value);
+                
+                // Mettre à jour les color pickers
+                const inputId = key.replace('--', '').replace(/-/g, '-');
+                const input = document.getElementById(inputId);
+                if (input) {
+                    if (input.type === 'color') {
+                        // Pour les color pickers, mettre à jour la valeur
+                        input.value = value;
+                    }
+                }
+            });
+            
+            // Mettre à jour visuellement tous les color pickers pour refléter le changement
+            updateAllColorPickers();
+            
+            saveSettingsToStorage();
+            alert('✨ Palette appliquée avec succès !\n\nLes couleurs ont été mises à jour dans les sélecteurs.');
+        }
+        
+        function updateAllColorPickers() {
+            // Liste de tous les color pickers avec leurs variables CSS
+            const colorInputs = [
+                { id: 'desktop-bg', cssVar: '--desktop-bg' },
+                { id: 'window-bg', cssVar: '--window-bg' },
+                { id: 'window-content-bg', cssVar: '--window-content-bg' },
+                { id: 'window-border', cssVar: '--window-border' },
+                { id: 'window-border-dark', cssVar: '--window-border-dark' },
+                { id: 'title-bar-active', cssVar: '--title-bar-active' },
+                { id: 'title-bar-text', cssVar: '--title-bar-text' },
+                { id: 'button-bg', cssVar: '--button-bg' },
+                { id: 'button-hover', cssVar: '--button-hover' },
+                { id: 'taskbar-bg', cssVar: '--taskbar-bg' },
+                { id: 'text-color', cssVar: '--text-color' }
+            ];
+            
+            const root = document.documentElement;
+            const style = getComputedStyle(root);
+            
+            colorInputs.forEach(({ id, cssVar }) => {
+                const input = document.getElementById(id);
+                const value = root.style.getPropertyValue(cssVar) || style.getPropertyValue(cssVar);
+                if (input && value) {
+                    input.value = value.trim();
+                }
+            });
+        }
+        
+        function getBrightness(hexColor) {
+            const rgb = hexColor.match(/[A-Fa-f0-9]{2}/g).map(x => parseInt(x, 16));
+            return (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000;
+        }
+        
+        function setupColorControl(inputId, cssVar) {
+            const input = document.getElementById(inputId);
+            input.addEventListener('input', (e) => {
+                document.documentElement.style.setProperty(cssVar, e.target.value);
+                saveSettingsToStorage();
+            });
+        }
+        
+        function setupRangeControl(inputId, cssVar, unit, valueId) {
+            const input = document.getElementById(inputId);
+            const valueDisplay = document.getElementById(valueId);
+            
+            input.addEventListener('input', (e) => {
+                const value = e.target.value + unit;
+                document.documentElement.style.setProperty(cssVar, value);
+                valueDisplay.textContent = value;
+                saveSettingsToStorage();
+            });
+        }
+        
+        function setupSelectControl(inputId, cssVar) {
+            const input = document.getElementById(inputId);
+            input.addEventListener('change', (e) => {
+                document.documentElement.style.setProperty(cssVar, e.target.value);
+                saveSettingsToStorage();
+            });
+        }
+
+        // ===================================
+        // PRESETS
+        // ===================================
+        
+        function applyPreset(presetName) {
+            const presets = {
+                classic: {
+                    '--desktop-bg': '#008080',
+                    '--window-bg': '#c0c0c0',
+                    '--window-content-bg': '#ffffff',
+                    '--window-border': '#dfdfdf',
+                    '--window-border-dark': '#808080',
+                    '--title-bar-active': '#000080',
+                    '--title-bar-text': '#ffffff',
+                    '--button-bg': '#c0c0c0',
+                    '--button-hover': '#e0e0e0',
+                    '--taskbar-bg': '#c0c0c0',
+                    '--text-color': '#000000',
+                    '--window-border-width': '2px',
+                    '--window-border-radius': '0px',
+                    '--button-border-radius': '0px',
+                    '--main-font': "'Arial', sans-serif"
+                },
+                modern: {
+                    '--desktop-bg': '#f0f4f8',
+                    '--window-bg': '#ffffff',
+                    '--window-content-bg': '#ffffff',
+                    '--window-border': '#e2e8f0',
+                    '--window-border-dark': '#cbd5e0',
+                    '--title-bar-active': '#4299e1',
+                    '--title-bar-text': '#ffffff',
+                    '--button-bg': '#edf2f7',
+                    '--button-hover': '#e2e8f0',
+                    '--taskbar-bg': '#ffffff',
+                    '--text-color': '#2d3748',
+                    '--window-border-width': '1px',
+                    '--window-border-radius': '12px',
+                    '--button-border-radius': '6px',
+                    '--main-font': "'Helvetica', sans-serif"
+                },
+                dark: {
+                    '--desktop-bg': '#1a202c',
+                    '--window-bg': '#2d3748',
+                    '--window-content-bg': '#1a202c',
+                    '--window-border': '#4a5568',
+                    '--window-border-dark': '#2d3748',
+                    '--title-bar-active': '#2d3748',
+                    '--title-bar-text': '#e2e8f0',
+                    '--button-bg': '#4a5568',
+                    '--button-hover': '#718096',
+                    '--taskbar-bg': '#2d3748',
+                    '--text-color': '#e2e8f0',
+                    '--window-border-width': '2px',
+                    '--window-border-radius': '8px',
+                    '--button-border-radius': '4px',
+                    '--main-font': "'Arial', sans-serif"
+                },
+                pastel: {
+                    '--desktop-bg': '#ffd6e0',
+                    '--window-bg': '#ffe4e9',
+                    '--window-content-bg': '#fff0f3',
+                    '--window-border': '#ffc4d0',
+                    '--window-border-dark': '#ffb3c1',
+                    '--title-bar-active': '#c9a0dc',
+                    '--title-bar-text': '#ffffff',
+                    '--button-bg': '#f4c2c2',
+                    '--button-hover': '#ffd6dd',
+                    '--taskbar-bg': '#ffe4e9',
+                    '--text-color': '#6b4e71',
+                    '--window-border-width': '3px',
+                    '--window-border-radius': '15px',
+                    '--button-border-radius': '10px',
+                    '--main-font': "'Georgia', serif"
+                },
+                neon: {
+                    '--desktop-bg': '#0f0f23',
+                    '--window-bg': '#1a1a2e',
+                    '--window-content-bg': '#16213e',
+                    '--window-border': '#00d9ff',
+                    '--window-border-dark': '#00b4d8',
+                    '--title-bar-active': '#ff006e',
+                    '--title-bar-text': '#ffffff',
+                    '--button-bg': '#7209b7',
+                    '--button-hover': '#b5179e',
+                    '--taskbar-bg': '#1a1a2e',
+                    '--text-color': '#00ffff',
+                    '--window-border-width': '2px',
+                    '--window-border-radius': '0px',
+                    '--button-border-radius': '0px',
+                    '--main-font': "'Courier New', monospace"
+                },
+                minimal: {
+                    '--desktop-bg': '#ffffff',
+                    '--window-bg': '#fafafa',
+                    '--window-content-bg': '#ffffff',
+                    '--window-border': '#e0e0e0',
+                    '--window-border-dark': '#bdbdbd',
+                    '--title-bar-active': '#333333',
+                    '--title-bar-text': '#ffffff',
+                    '--button-bg': '#f5f5f5',
+                    '--button-hover': '#eeeeee',
+                    '--taskbar-bg': '#fafafa',
+                    '--text-color': '#212121',
+                    '--window-border-width': '1px',
+                    '--window-border-radius': '4px',
+                    '--button-border-radius': '2px',
+                    '--main-font': "'Helvetica', sans-serif"
+                }
+            };
+            
+            const preset = presets[presetName];
+            if (preset) {
+                Object.entries(preset).forEach(([key, value]) => {
+                    document.documentElement.style.setProperty(key, value);
+                    
+                    // Mettre à jour les inputs
+                    const inputId = key.replace('--', '').replace(/-/g, '-');
+                    const input = document.getElementById(inputId);
+                    if (input) {
+                        if (input.type === 'color') {
+                            input.value = value;
+                        } else if (input.type === 'range') {
+                            input.value = parseInt(value);
+                            const valueDisplay = document.getElementById(inputId + '-value');
+                            if (valueDisplay) {
+                                valueDisplay.textContent = value;
+                            }
+                        } else if (input.tagName === 'SELECT') {
+                            input.value = value;
+                        }
+                    }
+                });
+                
+                // Mettre à jour tous les color pickers pour être sûr
+                updateAllColorPickers();
+                saveSettingsToStorage();
+            }
+        }
+
+        // ===================================
+        // SAUVEGARDE / CHARGEMENT
+        // ===================================
+        
+        function saveSettingsToStorage() {
+            const settings = {};
+            const root = document.documentElement;
+            const style = getComputedStyle(root);
+            
+            const vars = [
+                '--desktop-bg', '--window-bg', '--window-content-bg',
+                '--window-border', '--window-border-dark', '--title-bar-active',
+                '--title-bar-text', '--button-bg', '--button-hover',
+                '--taskbar-bg', '--text-color', '--window-border-width',
+                '--window-border-radius', '--button-border-radius', '--main-font'
+            ];
+            
+            vars.forEach(varName => {
+                settings[varName] = root.style.getPropertyValue(varName) || style.getPropertyValue(varName);
+            });
+            
+            localStorage.setItem('os-settings', JSON.stringify(settings));
+        }
+        
+        function loadSettingsFromStorage() {
+            const saved = localStorage.getItem('os-settings');
+            if (saved) {
+                const settings = JSON.parse(saved);
+                Object.entries(settings).forEach(([key, value]) => {
+                    if (value) {
+                        document.documentElement.style.setProperty(key, value);
+                        
+                        // Mettre à jour les inputs
+                        const inputId = key.replace('--', '').replace(/-([a-z])/g, (g) => g[1].toUpperCase());
+                        const input = document.getElementById(inputId);
+                        if (input) {
+                            if (input.type === 'color') {
+                                input.value = value;
+                            } else if (input.type === 'range') {
+                                input.value = parseInt(value);
+                            } else if (input.tagName === 'SELECT') {
+                                input.value = value;
+                            }
+                        }
+                    }
+                });
+            }
+        }
+        
+        function saveSettings() {
+            const settings = {};
+            const root = document.documentElement;
+            const style = getComputedStyle(root);
+            
+            const vars = [
+                '--desktop-bg', '--window-bg', '--window-content-bg',
+                '--window-border', '--window-border-dark', '--title-bar-active',
+                '--title-bar-text', '--button-bg', '--button-hover',
+                '--taskbar-bg', '--text-color', '--window-border-width',
+                '--window-border-radius', '--button-border-radius', '--main-font'
+            ];
+            
+            vars.forEach(varName => {
+                settings[varName] = root.style.getPropertyValue(varName) || style.getPropertyValue(varName);
+            });
+            
+            const dataStr = JSON.stringify(settings, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'os-theme.json';
+            link.click();
+            URL.revokeObjectURL(url);
+            
+            alert('Paramètres sauvegardés !');
+        }
+        
+        function loadSettings() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'application/json';
+            
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                
+                reader.onload = (event) => {
+                    try {
+                        const settings = JSON.parse(event.target.result);
+                        Object.entries(settings).forEach(([key, value]) => {
+                            document.documentElement.style.setProperty(key, value);
+                        });
+                        saveSettingsToStorage();
+                        alert('Paramètres chargés !');
+                        location.reload();
+                    } catch (error) {
+                        alert('Erreur lors du chargement du fichier');
+                    }
+                };
+                
+                reader.readAsText(file);
+            };
+            
+            input.click();
+        }
+    </script>
+
+</body>
+</html>
