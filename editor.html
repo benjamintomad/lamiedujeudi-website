@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La mie du jeudi - Éditeur</title>
+
+    <!-- Styles modulaires -->
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/desktop.css">
+    <link rel="stylesheet" href="css/windows.css">
+    <link rel="stylesheet" href="css/taskbar.css">
+    <link rel="stylesheet" href="css/noise.css">
+    <link rel="stylesheet" href="css/editor.css">
+</head>
+<body>
+    <!-- Bureau -->
+    <div id="desktop">
+        <!-- Icônes du bureau -->
+        <div class="desktop-icon" style="top: 20px; left: 20px;" data-window="about">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ctext x='24' y='30' text-anchor='middle' font-size='32'%3E🍞%3C/text%3E%3C/svg%3E" alt="À propos">
+            <span>À propos</span>
+        </div>
+        <div class="desktop-icon" style="top: 120px; left: 20px;" data-window="products">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ctext x='24' y='30' text-anchor='middle' font-size='32'%3E🥖%3C/text%3E%3C/svg%3E" alt="Produits">
+            <span>Produits</span>
+        </div>
+        <div class="desktop-icon" style="top: 220px; left: 20px;" data-window="contact">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ctext x='24' y='30' text-anchor='middle' font-size='32'%3E📧%3C/text%3E%3C/svg%3E" alt="Contact">
+            <span>Contact</span>
+        </div>
+    </div>
+
+    <!-- Calque de bruit -->
+    <canvas id="noise-layer"></canvas>
+
+    <!-- Fenêtre À propos -->
+    <div id="about-window" class="window" style="display: none; top: 100px; left: 200px; width: 600px; height: 400px;">
+        <div class="title-bar">
+            <div class="title-bar-title">🍞 À propos - La mie du jeudi</div>
+            <div class="title-bar-controls">
+                <button class="title-bar-button close-btn">×</button>
+            </div>
+        </div>
+        <div class="window-content">
+            <h1>Bienvenue chez La mie du jeudi</h1>
+            <p>Boulangerie artisanale au cœur de votre quartier.</p>
+            <p>Nous fabriquons nos pains avec passion et savoir-faire depuis 2010.</p>
+            <h2>Nos valeurs</h2>
+            <ul>
+                <li>Ingrédients locaux et bio</li>
+                <li>Fabrication artisanale</li>
+                <li>Recettes traditionnelles</li>
+            </ul>
+        </div>
+        <div class="resize-handle"></div>
+    </div>
+
+    <!-- Fenêtre Produits -->
+    <div id="products-window" class="window" style="display: none; top: 150px; left: 250px; width: 600px; height: 400px;">
+        <div class="title-bar">
+            <div class="title-bar-title">🥖 Nos Produits</div>
+            <div class="title-bar-controls">
+                <button class="title-bar-button close-btn">×</button>
+            </div>
+        </div>
+        <div class="window-content">
+            <h1>Notre gamme de produits</h1>
+            <h2>Pains</h2>
+            <ul>
+                <li>Baguette tradition</li>
+                <li>Pain de campagne</li>
+                <li>Pain aux céréales</li>
+                <li>Pain complet</li>
+            </ul>
+            <h2>Viennoiseries</h2>
+            <ul>
+                <li>Croissants pur beurre</li>
+                <li>Pains au chocolat</li>
+                <li>Chaussons aux pommes</li>
+            </ul>
+            <h2>Pâtisseries</h2>
+            <ul>
+                <li>Tartes aux fruits de saison</li>
+                <li>Éclairs</li>
+                <li>Millefeuilles</li>
+            </ul>
+        </div>
+        <div class="resize-handle"></div>
+    </div>
+
+    <!-- Fenêtre Contact -->
+    <div id="contact-window" class="window" style="display: none; top: 200px; left: 300px; width: 500px; height: 350px;">
+        <div class="title-bar">
+            <div class="title-bar-title">📧 Nous contacter</div>
+            <div class="title-bar-controls">
+                <button class="title-bar-button close-btn">×</button>
+            </div>
+        </div>
+        <div class="window-content">
+            <p><strong>Adresse :</strong><br>
+            123 Rue du Pain<br>
+            75000 Paris</p>
+            <p><strong>Téléphone :</strong><br>
+            01 23 45 67 89</p>
+            <p><strong>Email :</strong><br>
+            contact@lamiedujeudi.fr</p>
+            <p><strong>Horaires :</strong><br>
+            Lundi - Samedi : 7h - 20h<br>
+            Dimanche : 7h - 13h</p>
+        </div>
+        <div class="resize-handle"></div>
+    </div>
+
+    <!-- Barre des tâches -->
+    <div id="taskbar">
+        <button id="start-button">MENU</button>
+        <div id="taskbar-items"></div>
+        <div id="clock"></div>
+    </div>
+
+    <!-- Menu Démarrer -->
+    <div id="start-menu">
+        <div id="start-menu-header">La mie du jeudi</div>
+        <div id="start-menu-items">
+            <div class="start-menu-item" data-window="about">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ctext y='20' font-size='20'%3E🍞%3C/text%3E%3C/svg%3E" alt="">
+                <span>À propos</span>
+            </div>
+            <div class="start-menu-item" data-window="products">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ctext y='20' font-size='20'%3E🥖%3C/text%3E%3C/svg%3E" alt="">
+                <span>Produits</span>
+            </div>
+            <div class="start-menu-item" data-window="contact">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ctext y='20' font-size='20'%3E📧%3C/text%3E%3C/svg%3E" alt="">
+                <span>Contact</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bouton flottant pour ouvrir le panneau -->
+    <button id="open-panel-btn">⚙️</button>
+
+    <!-- Panneau de personnalisation -->
+    <div id="customization-panel">
+        <div id="panel-header">
+            <h2>⚙️ Personnalisation</h2>
+            <button id="close-panel-btn">×</button>
+        </div>
+
+        <div id="panel-content">
+            <!-- COULEURS -->
+            <div class="control-group">
+                <h3>🎨 Couleurs</h3>
+
+                <div class="control-item">
+                    <label>Couleur du bureau</label>
+                    <input type="color" id="desktop-bg" value="#008080">
+                </div>
+
+                <div class="control-item">
+                    <label>Couleur des fenêtres</label>
+                    <input type="color" id="window-bg" value="#c0c0c0">
+                </div>
+
+                <div class="control-item">
+                    <label>Couleur du contenu des fenêtres</label>
+                    <input type="color" id="window-content-bg" value="#ffffff">
+                </div>
+
+                <div class="control-item">
+                    <label>Barre de titre</label>
+                    <input type="color" id="title-bar-active" value="#000080">
+                </div>
+
+                <div class="control-item">
+                    <label>Texte barre de titre</label>
+                    <input type="color" id="title-bar-text" value="#ffffff">
+                </div>
+
+                <div class="control-item">
+                    <label>Couleur de la taskbar</label>
+                    <input type="color" id="taskbar-bg" value="#c0c0c0">
+                </div>
+
+                <div class="control-item">
+                    <label>Couleur des boutons</label>
+                    <input type="color" id="button-bg" value="#c0c0c0">
+                </div>
+
+                <div class="control-item">
+                    <label>Couleur du texte</label>
+                    <input type="color" id="text-color" value="#000000">
+                </div>
+            </div>
+
+            <!-- ARRIÈRE-PLAN -->
+            <div class="control-group">
+                <h3>🖼️ Arrière-plan</h3>
+
+                <div class="control-item">
+                    <label>Image de fond</label>
+                    <input type="file" id="bg-upload" accept="image/*">
+                </div>
+
+                <div class="control-item">
+                    <label>Taille</label>
+                    <select id="bg-size">
+                        <option value="cover">Couvrir</option>
+                        <option value="contain">Contenir</option>
+                        <option value="100% 100%">Étirer</option>
+                        <option value="auto">Auto</option>
+                    </select>
+                </div>
+
+                <div class="control-item">
+                    <label>Position</label>
+                    <select id="bg-position">
+                        <option value="center">Centre</option>
+                        <option value="top left">Haut gauche</option>
+                        <option value="top center">Haut centre</option>
+                        <option value="top right">Haut droite</option>
+                        <option value="center left">Centre gauche</option>
+                        <option value="center right">Centre droite</option>
+                        <option value="bottom left">Bas gauche</option>
+                        <option value="bottom center">Bas centre</option>
+                        <option value="bottom right">Bas droite</option>
+                    </select>
+                </div>
+
+                <div class="control-item">
+                    <label>Répétition</label>
+                    <select id="bg-repeat">
+                        <option value="no-repeat">Aucune</option>
+                        <option value="repeat">Répéter</option>
+                        <option value="repeat-x">Répéter horizontalement</option>
+                        <option value="repeat-y">Répéter verticalement</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- EFFET DE BRUIT -->
+            <div class="control-group">
+                <h3>📺 Effet de bruit</h3>
+
+                <div class="control-item">
+                    <label>Activer le bruit</label>
+                    <select id="noise-enabled">
+                        <option value="false">Non</option>
+                        <option value="true">Oui</option>
+                    </select>
+                </div>
+
+                <div class="control-item">
+                    <label>Type de bruit</label>
+                    <select id="noise-type">
+                        <option value="white">Bruit blanc</option>
+                        <option value="colored">Bruit coloré</option>
+                        <option value="monochrome">Monochrome</option>
+                        <option value="grain">Grain de film</option>
+                    </select>
+                </div>
+
+                <div class="control-item">
+                    <label>Taille des pixels</label>
+                    <input type="range" id="noise-size" min="1" max="10" value="1">
+                    <span class="range-value" id="noise-size-value">1px</span>
+                </div>
+
+                <div class="control-item">
+                    <label>Densité</label>
+                    <input type="range" id="noise-density" min="1" max="100" value="50">
+                    <span class="range-value" id="noise-density-value">50%</span>
+                </div>
+
+                <div class="control-item">
+                    <label>Opacité</label>
+                    <input type="range" id="noise-opacity" min="1" max="100" value="30">
+                    <span class="range-value" id="noise-opacity-value">30%</span>
+                </div>
+
+                <div class="control-item">
+                    <label>Flou (Blur)</label>
+                    <input type="range" id="noise-blur" min="0" max="100" value="0">
+                    <span class="range-value" id="noise-blur-value">0px</span>
+                </div>
+
+                <div class="control-item">
+                    <label>Position du bruit</label>
+                    <select id="noise-position">
+                        <option value="under">Au-dessus du fond (sous les icônes)</option>
+                        <option value="over">Au-dessus de tout</option>
+                    </select>
+                </div>
+
+                <div class="control-item" id="noise-color-container" style="display: none;">
+                    <label>Couleur du bruit</label>
+                    <input type="color" id="noise-color" value="#000000">
+                </div>
+            </div>
+
+            <!-- ICÔNES DU BUREAU -->
+            <div class="control-group">
+                <h3>🖥️ Icônes du bureau</h3>
+
+                <div class="control-item">
+                    <label>Couleur de fond icône</label>
+                    <input type="color" id="icon-bg-color" value="#00000000">
+                </div>
+
+                <div class="control-item">
+                    <label>Couleur fond icône (hover)</label>
+                    <input type="color" id="icon-bg-hover-color" value="#ffffff33">
+                </div>
+
+                <div class="control-item">
+                    <label>Bord arrondi icônes</label>
+                    <input type="range" id="icon-border-radius" min="0" max="20" value="0">
+                    <span class="range-value" id="icon-border-radius-value">0px</span>
+                </div>
+
+                <div class="control-item">
+                    <label>Épaisseur bordure icône</label>
+                    <input type="range" id="icon-border-width" min="0" max="5" value="0">
+                    <span class="range-value" id="icon-border-width-value">0px</span>
+                </div>
+
+                <div class="control-item">
+                    <label>Couleur bordure icône</label>
+                    <input type="color" id="icon-border-color" value="#808080">
+                </div>
+
+                <div class="control-item">
+                    <label>Couleur texte des icônes</label>
+                    <input type="color" id="icon-text-color" value="#ffffff">
+                </div>
+
+                <div class="control-item">
+                    <button id="edit-icon-positions-btn" style="width: 100%; padding: 10px;">✏️ Éditer la position des icônes</button>
+                </div>
+            </div>
+
+            <!-- BARRE DES TÂCHES -->
+            <div class="control-group">
+                <h3>📊 Barre des tâches</h3>
+
+                <div class="control-item">
+                    <label>Épaisseur bordure taskbar</label>
+                    <input type="range" id="taskbar-border-width" min="0" max="10" value="2">
+                    <span class="range-value" id="taskbar-border-width-value">2px</span>
+                </div>
+
+                <div class="control-item">
+                    <label>Couleur bordure taskbar</label>
+                    <input type="color" id="taskbar-border-color" value="#dfdfdf">
+                </div>
+
+                <div class="control-item">
+                    <label>Épaisseur bordure boutons</label>
+                    <input type="range" id="taskbar-button-border-width" min="0" max="10" value="2">
+                    <span class="range-value" id="taskbar-button-border-width-value">2px</span>
+                </div>
+
+                <div class="control-item">
+                    <label>Couleur bordure boutons</label>
+                    <input type="color" id="taskbar-button-border-color" value="#dfdfdf">
+                </div>
+
+                <div class="control-item">
+                    <label>Bord arrondi boutons taskbar</label>
+                    <input type="range" id="taskbar-button-border-radius" min="0" max="20" value="0">
+                    <span class="range-value" id="taskbar-button-border-radius-value">0px</span>
+                </div>
+
+                <div class="control-item">
+                    <label>Bord arrondi bouton Démarrer</label>
+                    <input type="range" id="start-button-border-radius" min="0" max="20" value="0">
+                    <span class="range-value" id="start-button-border-radius-value">0px</span>
+                </div>
+            </div>
+
+            <!-- FENÊTRES -->
+            <div class="control-group">
+                <h3>🪟 Fenêtres</h3>
+
+                <div class="control-item">
+                    <label>Bord arrondi fenêtres</label>
+                    <input type="range" id="window-border-radius" min="0" max="20" value="0">
+                    <span class="range-value" id="window-border-radius-value">0px</span>
+                </div>
+            </div>
+
+            <!-- TYPOGRAPHIE -->
+            <div class="control-group">
+                <h3>🔤 Typographie</h3>
+
+                <div class="control-item">
+                    <label>Police principale</label>
+                    <select id="main-font">
+                        <option value="'Arial', sans-serif">Arial</option>
+                        <option value="'Helvetica', sans-serif">Helvetica</option>
+                        <option value="'Times New Roman', serif">Times New Roman</option>
+                        <option value="'Courier New', monospace">Courier New</option>
+                        <option value="'Georgia', serif">Georgia</option>
+                        <option value="'Verdana', sans-serif">Verdana</option>
+                        <option value="custom">Police personnalisée</option>
+                    </select>
+                </div>
+
+                <div class="control-item" id="custom-font-upload-container" style="display: none;">
+                    <label>Fichier de police (.woff, .woff2, .ttf, .otf)</label>
+                    <input type="file" id="custom-font-upload" accept=".woff,.woff2,.ttf,.otf">
+                </div>
+
+                <div class="control-item" id="google-font-container" style="display: none;">
+                    <label>URL Google Fonts</label>
+                    <input type="text" id="google-font-url" placeholder="https://fonts.googleapis.com/css2?family=...">
+                    <button id="apply-google-font">Appliquer</button>
+                </div>
+            </div>
+
+            <!-- DISPOSITION DES ICÔNES -->
+            <div class="control-group">
+                <h3>📐 Disposition des icônes</h3>
+
+                <div class="control-item">
+                    <label>Layout</label>
+                    <select id="icon-layout">
+                        <option value="free">Libre (positionnement manuel)</option>
+                        <option value="grid">Grille</option>
+                        <option value="list">Liste</option>
+                    </select>
+                </div>
+
+                <div class="control-item">
+                    <label>Espacement entre icônes</label>
+                    <input type="range" id="icon-spacing" min="5" max="50" value="10">
+                    <span class="range-value" id="icon-spacing-value">10px</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div id="panel-actions">
+            <button id="save-settings-btn" title="Sauvegarder dans le navigateur">💾</button>
+            <button id="load-settings-btn" title="Charger depuis le navigateur">📂</button>
+            <button id="load-file-btn" title="Charger depuis un fichier JSON">📄</button>
+            <button id="capture-btn" title="Capturer un snapshot JSON">📸</button>
+            <button id="export-btn" title="Exporter vers serveur">📦</button>
+        </div>
+    </div>
+
+    <!-- Scripts modulaires -->
+    <script src="js/config.js"></script>
+    <script src="js/noise.js"></script>
+    <script src="js/windows.js"></script>
+    <script src="js/editor.js"></script>
+    <script src="js/export.js"></script>
+    <script>
+        // Initialisation au chargement de la page
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Initialisation de l\'éditeur...');
+
+            // Initialiser le gestionnaire de fenêtres
+            if (typeof windowManager !== 'undefined') {
+                windowManager.init();
+                console.log('✓ Window Manager initialisé');
+            }
+
+            // Initialiser le noise
+            if (typeof noiseManager !== 'undefined') {
+                noiseManager.init();
+                console.log('✓ Noise Manager initialisé');
+            }
+
+            // Initialiser l'éditeur
+            if (typeof editor !== 'undefined') {
+                editor.init();
+                console.log('✓ Editor initialisé');
+            }
+
+            console.log('✅ Tous les composants sont initialisés');
+        });
+    </script>
+</body>
+</html>

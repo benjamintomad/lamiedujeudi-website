@@ -1,0 +1,84 @@
+/* ===================================
+   BUREAU (DESKTOP)
+   =================================== */
+#desktop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: calc(100% - var(--taskbar-height));
+    background: var(--desktop-bg);
+    background-image: var(--desktop-bg-image, none);
+    background-size: cover;
+    background-position: center;
+    transition: background-color 0.3s ease;
+    z-index: var(--z-desktop);
+}
+
+/* ===================================
+   ICÔNES DU BUREAU
+   =================================== */
+.desktop-icon {
+    position: absolute;
+    width: 80px;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    padding: 10px;
+    transition: background 0.2s ease;
+    z-index: var(--z-desktop-icons);
+    border: var(--icon-border-width) solid var(--icon-border-color);
+    background: var(--icon-bg-color);
+    border-radius: var(--icon-border-radius);
+}
+
+.desktop-icon:hover {
+    background: var(--icon-bg-hover-color);
+}
+
+.desktop-icon:active {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.desktop-icon img {
+    width: 48px;
+    height: 48px;
+    margin-bottom: -10px;
+    pointer-events: none;
+}
+
+.desktop-icon span {
+    display: block;
+    font-size: 14px;
+    color: var(--icon-text-color);
+    text-shadow: var(--icon-text-shadow);
+    word-wrap: break-word;
+}
+
+/* Disposition des icônes */
+#desktop.grid-layout .desktop-icon {
+    position: relative !important;
+    display: inline-block;
+    margin: 10px;
+}
+
+#desktop.list-layout {
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+}
+
+#desktop.list-layout .desktop-icon {
+    position: relative !important;
+    width: 100%;
+    max-width: 200px;
+    display: flex;
+    align-items: center;
+    text-align: left;
+    margin-bottom: 5px;
+}
+
+#desktop.list-layout .desktop-icon img {
+    margin-bottom: 0;
+    margin-right: 10px;
+}

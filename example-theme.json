@@ -1,0 +1,50 @@
+{
+  "cssVariables": {
+    "--desktop-bg": "#008080",
+    "--window-bg": "#c0c0c0",
+    "--window-content-bg": "#ffffff",
+    "--window-border": "#ffffff",
+    "--window-border-dark": "#808080",
+    "--title-bar-active": "#000080",
+    "--title-bar-text": "#ffffff",
+    "--button-bg": "#c0c0c0",
+    "--button-hover": "#e0e0e0",
+    "--taskbar-bg": "#c0c0c0",
+    "--text-color": "#000000",
+    "--main-font": "Arial, sans-serif",
+    "--icon-border-color": "#000000",
+    "--icon-border-width": "2px",
+    "--icon-text-color": "#ffffff",
+    "--taskbar-border-color": "#ffffff",
+    "--taskbar-border-width": "2px",
+    "--taskbar-button-border-color": "#808080",
+    "--taskbar-button-border-width": "1px",
+    "--window-border-radius": "0px"
+  },
+  "backgroundImage": "",
+  "backgroundSize": "cover",
+  "backgroundPosition": "center",
+  "backgroundRepeat": "no-repeat",
+  "noise": {
+    "enabled": true,
+    "type": "bw",
+    "size": 1,
+    "density": 30,
+    "opacity": 20,
+    "blur": 0,
+    "color": "#808080",
+    "position": "desktop"
+  },
+  "customFont": {
+    "data": null,
+    "format": null,
+    "name": null
+  },
+  "googleFont": {
+    "url": null,
+    "name": null
+  },
+  "iconLayout": "free",
+  "iconSpacing": 20,
+  "timestamp": "2025-12-09T12:00:00.000Z"
+}

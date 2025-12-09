@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La mie du jeudi - boulangerie artisanale</title>
+
+    <!-- Styles modulaires -->
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/desktop.css">
+    <link rel="stylesheet" href="css/windows.css">
+    <link rel="stylesheet" href="css/taskbar.css">
+    <link rel="stylesheet" href="css/noise.css">
+</head>
+<body>
+    <!-- Bureau -->
+    <div id="desktop">
+        <!-- Icônes du bureau -->
+        <div class="desktop-icon" style="top: 20px; left: 20px;" data-window="about">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ctext x='24' y='30' text-anchor='middle' font-size='32'%3E🍞%3C/text%3E%3C/svg%3E" alt="À propos">
+            <span>À propos</span>
+        </div>
+        <div class="desktop-icon" style="top: 120px; left: 20px;" data-window="products">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ctext x='24' y='30' text-anchor='middle' font-size='32'%3E🥖%3C/text%3E%3C/svg%3E" alt="Produits">
+            <span>Produits</span>
+        </div>
+        <div class="desktop-icon" style="top: 220px; left: 20px;" data-window="contact">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ctext x='24' y='30' text-anchor='middle' font-size='32'%3E📧%3C/text%3E%3C/svg%3E" alt="Contact">
+            <span>Contact</span>
+        </div>
+    </div>
+
+    <!-- Calque de bruit -->
+    <canvas id="noise-layer"></canvas>
+
+    <!-- Fenêtre À propos -->
+    <div id="about-window" class="window" style="display: none; top: 100px; left: 200px; width: 600px; height: 400px;">
+        <div class="title-bar">
+            <div class="title-bar-title">🍞 À propos - La mie du jeudi</div>
+            <div class="title-bar-controls">
+                <button class="title-bar-button close-btn">×</button>
+            </div>
+        </div>
+        <div class="window-content">
+            <h1>Bienvenue chez La mie du jeudi</h1>
+            <p>Boulangerie artisanale au cœur de votre quartier.</p>
+            <p>Nous fabriquons nos pains avec passion et savoir-faire depuis 2010.</p>
+            <h2>Nos valeurs</h2>
+            <ul>
+                <li>Ingrédients locaux et bio</li>
+                <li>Fabrication artisanale</li>
+                <li>Recettes traditionnelles</li>
+            </ul>
+        </div>
+        <div class="resize-handle"></div>
+    </div>
+
+    <!-- Fenêtre Produits -->
+    <div id="products-window" class="window" style="display: none; top: 150px; left: 250px; width: 600px; height: 400px;">
+        <div class="title-bar">
+            <div class="title-bar-title">🥖 Nos Produits</div>
+            <div class="title-bar-controls">
+                <button class="title-bar-button close-btn">×</button>
+            </div>
+        </div>
+        <div class="window-content">
+            <h1>Notre gamme de produits</h1>
+            <h2>Pains</h2>
+            <ul>
+                <li>Baguette tradition</li>
+                <li>Pain de campagne</li>
+                <li>Pain aux céréales</li>
+                <li>Pain complet</li>
+            </ul>
+            <h2>Viennoiseries</h2>
+            <ul>
+                <li>Croissants pur beurre</li>
+                <li>Pains au chocolat</li>
+                <li>Chaussons aux pommes</li>
+            </ul>
+            <h2>Pâtisseries</h2>
+            <ul>
+                <li>Tartes aux fruits de saison</li>
+                <li>Éclairs</li>
+                <li>Millefeuilles</li>
+            </ul>
+        </div>
+        <div class="resize-handle"></div>
+    </div>
+
+    <!-- Fenêtre Contact -->
+    <div id="contact-window" class="window" style="display: none; top: 200px; left: 300px; width: 500px; height: 350px;">
+        <div class="title-bar">
+            <div class="title-bar-title">📧 Nous contacter</div>
+            <div class="title-bar-controls">
+                <button class="title-bar-button close-btn">×</button>
+            </div>
+        </div>
+        <div class="window-content">
+            <h1>Contactez-nous</h1>
+            <p><strong>Adresse :</strong><br>
+            123 Rue du Pain<br>
+            75000 Paris</p>
+            <p><strong>Téléphone :</strong><br>
+            01 23 45 67 89</p>
+            <p><strong>Email :</strong><br>
+            contact@lamiedujeudi.fr</p>
+            <p><strong>Horaires :</strong><br>
+            Lundi - Samedi : 7h - 20h<br>
+            Dimanche : 7h - 13h</p>
+        </div>
+        <div class="resize-handle"></div>
+    </div>
+
+    <!-- Barre des tâches -->
+    <div id="taskbar">
+        <button id="start-button">🍞 Démarrer</button>
+        <div id="taskbar-items"></div>
+        <div id="clock"></div>
+    </div>
+
+    <!-- Menu Démarrer -->
+    <div id="start-menu">
+        <div id="start-menu-header">La mie du jeudi</div>
+        <div id="start-menu-items">
+            <div class="start-menu-item" data-window="about">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ctext y='20' font-size='20'%3E🍞%3C/text%3E%3C/svg%3E" alt="">
+                <span>À propos</span>
+            </div>
+            <div class="start-menu-item" data-window="products">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ctext y='20' font-size='20'%3E🥖%3C/text%3E%3C/svg%3E" alt="">
+                <span>Produits</span>
+            </div>
+            <div class="start-menu-item" data-window="contact">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ctext y='20' font-size='20'%3E📧%3C/text%3E%3C/svg%3E" alt="">
+                <span>Contact</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts modulaires -->
+    <script src="js/config.js"></script>
+    <script src="js/noise.js"></script>
+    <script>
+        // MINI SYSTÈME DE GESTION DES FENÊTRES ET DU BUREAU
+        // (Version simplifiée pour démonstration)
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialiser le noise
+            if (typeof noiseManager !== 'undefined') {
+                noiseManager.init();
+            }
+
+            // Initialiser l'horloge
+            updateClock();
+            setInterval(updateClock, 1000);
+
+            // Gestion des icônes du bureau
+            document.querySelectorAll('.desktop-icon').forEach(icon => {
+                icon.addEventListener('dblclick', function() {
+                    const windowId = this.dataset.window + '-window';
+                    openWindow(windowId);
+                });
+            });
+
+            // Gestion du menu démarrer
+            const startButton = document.getElementById('start-button');
+            const startMenu = document.getElementById('start-menu');
+
+            startButton.addEventListener('click', function() {
+                startMenu.classList.toggle('open');
+            });
+
+            document.querySelectorAll('.start-menu-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const windowId = this.dataset.window + '-window';
+                    openWindow(windowId);
+                    startMenu.classList.remove('open');
+                });
+            });
+
+            // Fermer le menu si on clique ailleurs
+            document.addEventListener('click', function(e) {
+                if (!startButton.contains(e.target) && !startMenu.contains(e.target)) {
+                    startMenu.classList.remove('open');
+                }
+            });
+
+            // Gestion des fenêtres
+            document.querySelectorAll('.window').forEach(win => {
+                makeWindowDraggable(win);
+                makeWindowResizable(win);
+                setupWindowControls(win);
+            });
+        });
+
+        function openWindow(windowId) {
+            const win = document.getElementById(windowId);
+            if (!win) return;
+
+            win.style.display = 'flex';
+            focusWindow(win);
+            updateTaskbar();
+        }
+
+        function closeWindow(win) {
+            win.style.display = 'none';
+            updateTaskbar();
+        }
+
+        function focusWindow(win) {
+            document.querySelectorAll('.window').forEach(w => w.classList.remove('active'));
+            win.classList.add('active');
+            APP_STATE.highestZIndex += 10;
+            win.style.zIndex = APP_STATE.highestZIndex;
+        }
+
+        function updateTaskbar() {
+            const taskbarItems = document.getElementById('taskbar-items');
+            taskbarItems.innerHTML = '';
+
+            document.querySelectorAll('.window').forEach(win => {
+                if (win.style.display !== 'none') {
+                    const title = win.querySelector('.title-bar-title').textContent;
+                    const button = document.createElement('button');
+                    button.className = 'taskbar-item';
+                    button.textContent = title;
+                    if (win.classList.contains('active')) {
+                        button.classList.add('active');
+                    }
+                    button.addEventListener('click', () => focusWindow(win));
+                    taskbarItems.appendChild(button);
+                }
+            });
+        }
+
+        function updateClock() {
+            const clock = document.getElementById('clock');
+            const now = new Date();
+            clock.textContent = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function setupWindowControls(win) {
+            const closeBtn = win.querySelector('.close-btn');
+            const minimizeBtn = win.querySelector('.minimize-btn');
+
+            closeBtn.addEventListener('click', () => closeWindow(win));
+            minimizeBtn.addEventListener('click', () => closeWindow(win));
+
+            win.addEventListener('mousedown', () => focusWindow(win));
+        }
+
+        function makeWindowDraggable(win) {
+            const titleBar = win.querySelector('.title-bar');
+            let isDragging = false;
+            let offsetX, offsetY;
+
+            titleBar.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                offsetX = e.clientX - win.offsetLeft;
+                offsetY = e.clientY - win.offsetTop;
+                focusWindow(win);
+            });
+
+            document.addEventListener('mousemove', (e) => {
+                if (isDragging) {
+                    win.style.left = (e.clientX - offsetX) + 'px';
+                    win.style.top = (e.clientY - offsetY) + 'px';
+                }
+            });
+
+            document.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+        }
+
+        function makeWindowResizable(win) {
+            const handle = win.querySelector('.resize-handle');
+            let isResizing = false;
+            let startX, startY, startWidth, startHeight;
+
+            handle.addEventListener('mousedown', (e) => {
+                isResizing = true;
+                startX = e.clientX;
+                startY = e.clientY;
+                startWidth = parseInt(win.style.width);
+                startHeight = parseInt(win.style.height);
+                e.stopPropagation();
+            });
+
+            document.addEventListener('mousemove', (e) => {
+                if (isResizing) {
+                    const newWidth = startWidth + (e.clientX - startX);
+                    const newHeight = startHeight + (e.clientY - startY);
+                    win.style.width = Math.max(CONFIG.windowMinWidth, newWidth) + 'px';
+                    win.style.height = Math.max(CONFIG.windowMinHeight, newHeight) + 'px';
+                }
+            });
+
+            document.addEventListener('mouseup', () => {
+                isResizing = false;
+            });
+        }
+    </script>
+</body>
+</html>

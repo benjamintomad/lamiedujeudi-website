@@ -1,0 +1,124 @@
+/* ===================================
+   BARRE DES TÂCHES
+   =================================== */
+#taskbar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: var(--taskbar-height);
+    background: var(--taskbar-bg);
+    border-top: var(--taskbar-border-width) solid var(--taskbar-border-color);
+    display: flex;
+    align-items: center;
+    padding: 0 5px;
+    gap: 5px;
+    z-index: var(--z-taskbar);
+}
+
+/* Bouton Démarrer */
+#start-button {
+    padding: 8px 20px;
+    background: var(--button-bg);
+    border: 1px outset var(--window-border);
+    border-radius: var(--start-button-border-radius);
+    cursor: pointer;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+#start-button:hover {
+    background: var(--button-hover);
+}
+
+#start-button:active {
+    border-style: inset;
+}
+
+/* Conteneur des boutons de fenêtres */
+#taskbar-items {
+    display: flex;
+    gap: 5px;
+    flex: 1;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+.taskbar-item {
+    padding: var(--taskbar-button-padding);
+    background: var(--button-bg);
+    border: var(--taskbar-button-border-width) outset var(--taskbar-button-border-color);
+    border-radius: var(--taskbar-button-border-radius);
+    cursor: pointer;
+    white-space: nowrap;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.taskbar-item:hover {
+    background: var(--button-hover);
+}
+
+.taskbar-item.active {
+    border-style: inset;
+    background: var(--window-border-dark);
+}
+
+/* Horloge */
+#clock {
+    padding: 8px 15px;
+    border: 1px inset var(--window-border);
+    min-width: 80px;
+    text-align: center;
+    font-size: 13px;
+}
+
+/* Menu Démarrer */
+#start-menu {
+    position: fixed;
+    bottom: var(--taskbar-height);
+    left: 0;
+    width: 300px;
+    max-height: 400px;
+    background: var(--window-bg);
+    border: 2px solid var(--window-border);
+    box-shadow: var(--window-shadow);
+    display: none;
+    flex-direction: column;
+    z-index: var(--z-start-menu);
+}
+
+#start-menu.open {
+    display: flex;
+}
+
+#start-menu-header {
+    background: var(--title-bar-active);
+    color: var(--title-bar-text);
+    padding: 10px;
+    font-weight: bold;
+}
+
+#start-menu-items {
+    flex: 1;
+    overflow-y: auto;
+}
+
+.start-menu-item {
+    padding: 10px 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.start-menu-item:hover {
+    background: var(--title-bar-active);
+    color: var(--title-bar-text);
+}
+
+.start-menu-item img {
+    width: 24px;
+    height: 24px;
+}

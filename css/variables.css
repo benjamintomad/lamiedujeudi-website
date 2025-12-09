@@ -1,0 +1,66 @@
+/* ===================================
+   VARIABLES CSS - CONTRÔLÉES PAR LE PANNEAU
+   =================================== */
+:root {
+    /* Couleurs principales */
+    --desktop-bg: #008080;
+    --window-bg: #c0c0c0;
+    --window-border: #dfdfdf;
+    --window-border-dark: #808080;
+    --taskbar-bg: #c0c0c0;
+    --button-bg: #c0c0c0;
+    --button-hover: #e0e0e0;
+    --text-color: #000000;
+    --title-bar-active: #000080;
+    --title-bar-text: #ffffff;
+    --window-content-bg: #ffffff;
+
+    /* Polices */
+    --main-font: 'Arial', sans-serif;
+
+    /* Tailles */
+    --taskbar-height: 40px;
+    --title-bar-height: 30px;
+    --window-border-width: 2px;
+    --window-border-radius: 0px;
+    --button-border-radius: 0px;
+
+    /* Ombres */
+    --window-shadow: 4px 4px 10px rgba(0,0,0,0.3);
+
+    /* Variables pour les icônes du bureau */
+    --icon-border-width: 0px;
+    --icon-border-color: transparent;
+    --icon-bg-color: transparent;
+    --icon-bg-hover-color: rgba(255, 255, 255, 0.2);
+    --icon-border-radius: 0px;
+    --icon-text-color: #ffffff;
+    --icon-text-shadow: none;
+
+    /* Variables pour la barre des tâches */
+    --taskbar-border-width: 2px;
+    --taskbar-border-color: #dfdfdf;
+    --taskbar-button-padding: 8px 15px;
+    --taskbar-button-border-width: 2px;
+    --taskbar-button-border-color: #dfdfdf;
+    --taskbar-button-border-radius: 0px;
+    --start-button-border-radius: 0px;
+
+    /* Lissage de police */
+    --font-smoothing: auto;
+
+    /* Z-INDEX HIERARCHY */
+    --z-desktop: 0;
+    --z-desktop-icons: 10;
+    --z-windows: 100;
+    --z-window-active: 200;
+    --z-taskbar: 1000;
+    --z-start-menu: 1100;
+    --z-noise-under: 5;
+    --z-noise-over: 10000;
+    --z-editor-button: 99999;
+    --z-editor-panel: 100000;
+
+    /* Position du bruit (sous ou sur tout) */
+    --noise-z-index: var(--z-noise-under);
+}

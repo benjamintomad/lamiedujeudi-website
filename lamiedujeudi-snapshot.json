@@ -1,0 +1,57 @@
+{
+  "cssVariables": {
+    "--desktop-bg": "#fffafa",
+    "--window-bg": "#c0c0c0",
+    "--window-content-bg": "#ffffff",
+    "--window-border": "#dfdfdf",
+    "--window-border-dark": "#808080",
+    "--title-bar-active": "#f35959",
+    "--title-bar-text": "#ffffff",
+    "--button-bg": "#f5f5ff",
+    "--button-hover": "#e0e0e0",
+    "--taskbar-bg": "#c3d5fe",
+    "--text-color": "#000000",
+    "--icon-border-color": "transparent",
+    "--icon-bg-color": "#94c2ff",
+    "--icon-bg-hover-color": "#f58a8a",
+    "--icon-text-color": "#000000",
+    "--taskbar-border-color": "#dfdfdf",
+    "--taskbar-button-border-color": "#dfdfdf",
+    "--taskbar-button-border-radius": "5px",
+    "--start-button-border-radius": "5px",
+    "--main-font": "'Nunito', sans-serif",
+    "--icon-border-width": "0px",
+    "--icon-border-radius": "4px",
+    "--taskbar-border-width": "2px",
+    "--taskbar-button-border-width": "2px",
+    "--window-border-radius": "7px",
+    "--window-border-width": "2px",
+    "--button-border-radius": "0px"
+  },
+  "backgroundImage": null,
+  "backgroundSize": "contain",
+  "backgroundPosition": "center center",
+  "backgroundRepeat": "no-repeat",
+  "noise": {
+    "enabled": true,
+    "type": "colored",
+    "size": 1,
+    "density": 100,
+    "opacity": 5,
+    "blur": 0.4,
+    "color": "#000000",
+    "position": "over"
+  },
+  "customFont": {
+    "data": null,
+    "format": null,
+    "name": null
+  },
+  "googleFont": {
+    "url": "https://fonts.googleapis.com/css2?family=Nunito",
+    "name": "Nunito"
+  },
+  "iconLayout": "free",
+  "iconSpacing": 10,
+  "timestamp": "2025-12-09T15:43:53.493Z"
+}

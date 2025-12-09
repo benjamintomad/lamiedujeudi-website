@@ -96,7 +96,7 @@
             top: 0;
             left: 0;
             width: 100%;
-            height: calc(100% - var(--taskbar-height));
+            height: 100%;
             pointer-events: none;
             z-index: var(--noise-z-index);
             opacity: 0.3;
@@ -255,7 +255,7 @@
             border-top: var(--taskbar-border-width) solid var(--taskbar-border-color);
             display: flex;
             align-items: center;
-            padding: 0 5px;
+            padding: 25px;
             gap: 5px;
             z-index: 10000;
         }
@@ -264,7 +264,7 @@
         #start-button {
             padding: 8px 20px;
             background: var(--button-bg);
-            border: 2px outset var(--window-border);
+            border: 1px outset var(--window-border);
             cursor: pointer;
             font-weight: bold;
             font-size: 14px;
@@ -705,7 +705,7 @@
                     <label>Position du bruit</label>
                     <select id="noise-position">
                         <option value="1">Au-dessus du fond (sous les icônes)</option>
-                        <option value="10000">Au-dessus de tout</option>
+                        <option value="200000">Au-dessus de tout</option>
                     </select>
                 </div>
                 <div class="control-item" id="noise-color-container">
@@ -975,23 +975,21 @@
     <!-- Fenêtre 1: À propos -->
     <div id="window1" class="window" style="top: 100px; left: 150px; width: 500px; height: 400px;">
         <div class="title-bar">
-            <span class="title-text">À propos de moi</span>
+            <span class="title-text">À propos</span>
             <div class="window-buttons">
                 <div class="window-button close-btn">×</div>
             </div>
         </div>
         <div class="window-content">
             <h2>Bienvenue !</h2>
-            <p>Ceci est votre système d'exploitation personnel entièrement personnalisable.</p>
-            <p>Utilisez le bouton 🎨 en haut à droite pour personnaliser l'apparence.</p>
             <br>
-            <p><strong>Fonctionnalités :</strong></p>
+            <p>La mie du jeudi est un projet de boulangerie artisanale à Couvin.</p>
+            <p>On y fabrique du pain naturel et local, sans pesticides, cuit à l'aide d'énergies renouvables : du bois de la région.</p>
+            <br>
+            <p><strong>Où nous trouver :</strong></p>
             <ul>
-                <li>Fenêtres déplaçables et redimensionnables</li>
-                <li>Personnalisation complète des couleurs</li>
-                <li>Styles de fenêtres personnalisables</li>
-                <li>Thèmes prédéfinis</li>
-                <li>Sauvegarde de vos paramètres</li>
+                <li>Vous pouvez retirer votre pain à l'écolieu des Passerelles au domaine Saint-Roch en le commandant via ce site</li>
+                <li>Vous pouvez aussi le commander chez <a href="https://coopesem.be/">Coopesem</a></li>
             </ul>
         </div>
         <div class="resize-handle"></div>
@@ -1047,10 +1045,9 @@
         </div>
         <div class="window-content">
             <h2>Contactez-moi</h2>
-            <p><strong>Email :</strong> votre@email.com</p>
-            <p><strong>Téléphone :</strong> +33 X XX XX XX XX</p>
-            <p><strong>LinkedIn :</strong> <a href="#">Votre profil</a></p>
-            <p><strong>GitHub :</strong> <a href="#">Votre GitHub</a></p>
+            <p><strong>Email :</strong> <a href="mailto:ben@lespasserelles.be"> ben@lespasserelles.be<a></p>
+            <p><strong>Téléphone :</strong> +32 497 81 01 65</p>
+            <p><strong>Adresse :</strong> Route Charlemagne 22, 5660 Couvin</p>
         </div>
         <div class="resize-handle"></div>
     </div>
@@ -1718,8 +1715,18 @@
         }
 
         function resizeNoiseCanvas() {
+            // S'assurer que le canvas existe
+            if (!noiseCanvas) {
+                noiseCanvas = document.getElementById('noise-layer');
+                if (noiseCanvas && !noiseCtx) {
+                    noiseCtx = noiseCanvas.getContext('2d');
+                }
+            }
+
+            if (!noiseCanvas) return; // Sécurité
+
             noiseCanvas.width = window.innerWidth;
-            noiseCanvas.height = window.innerHeight - 40; // taskbar height
+            noiseCanvas.height = window.innerHeight; // Couvrir tout l'écran
             if (noiseSettings.enabled) {
                 generateNoise();
             }
@@ -1791,7 +1798,7 @@
             const noisePosition = document.getElementById('noise-position');
             noisePosition.addEventListener('change', (e) => {
                 const zIndex = e.target.value;
-                noiseCanvas.style.zIndex = zIndex;
+                // Appliquer le z-index via la variable CSS
                 document.documentElement.style.setProperty('--noise-z-index', zIndex);
                 localStorage.setItem('noise-z-index', zIndex);
             });
@@ -1800,7 +1807,6 @@
             const savedZIndex = localStorage.getItem('noise-z-index');
             if (savedZIndex) {
                 noisePosition.value = savedZIndex;
-                noiseCanvas.style.zIndex = savedZIndex;
                 document.documentElement.style.setProperty('--noise-z-index', savedZIndex);
             }
 
@@ -1818,6 +1824,16 @@
         }
 
         function updateNoiseVisibility() {
+            // S'assurer que le canvas existe
+            if (!noiseCanvas) {
+                noiseCanvas = document.getElementById('noise-layer');
+                if (noiseCanvas && !noiseCtx) {
+                    noiseCtx = noiseCanvas.getContext('2d');
+                }
+            }
+
+            if (!noiseCanvas) return; // Si toujours pas trouvé, sortir
+
             if (noiseSettings.enabled) {
                 noiseCanvas.style.display = 'block';
                 generateNoise();
@@ -1828,6 +1844,16 @@
 
         function generateNoise() {
             if (!noiseSettings.enabled) return;
+
+            // S'assurer que le canvas existe
+            if (!noiseCanvas) {
+                noiseCanvas = document.getElementById('noise-layer');
+                if (noiseCanvas && !noiseCtx) {
+                    noiseCtx = noiseCanvas.getContext('2d');
+                }
+            }
+
+            if (!noiseCanvas || !noiseCtx) return; // Sécurité
 
             const width = noiseCanvas.width;
             const height = noiseCanvas.height;
@@ -1922,6 +1948,19 @@
             if (saved) {
                 noiseSettings = JSON.parse(saved);
 
+                // S'assurer que le canvas existe
+                if (!noiseCanvas) {
+                    noiseCanvas = document.getElementById('noise-layer');
+                    if (noiseCanvas && !noiseCtx) {
+                        noiseCtx = noiseCanvas.getContext('2d');
+                    }
+                }
+
+                // Redimensionner le canvas pour s'assurer qu'il est correctement initialisé
+                if (noiseCanvas) {
+                    resizeNoiseCanvas();
+                }
+
                 // Mettre à jour les contrôles UI
                 const blurSliderValue = Math.round((noiseSettings.blur || 0) * 10); // Convertir en valeur du slider
 
@@ -1938,8 +1977,10 @@
                 document.getElementById('noise-opacity-value').textContent = noiseSettings.opacity + '%';
                 document.getElementById('noise-blur-value').textContent = (noiseSettings.blur || 0).toFixed(1) + 'px';
 
-                noiseCanvas.style.opacity = noiseSettings.opacity / 100;
-                noiseCanvas.style.filter = `blur(${noiseSettings.blur || 0}px)`;
+                if (noiseCanvas) {
+                    noiseCanvas.style.opacity = noiseSettings.opacity / 100;
+                    noiseCanvas.style.filter = `blur(${noiseSettings.blur || 0}px)`;
+                }
 
                 updateNoiseColorVisibility();
                 updateNoiseVisibility();
@@ -2708,20 +2749,21 @@
 
             // Recharger les paramètres de bruit
             loadNoiseSettings();
-            if (noiseSettings.enabled) {
-                generateNoise();
-            }
 
             // Recharger la position du bruit
             const savedZIndex = localStorage.getItem('noise-z-index');
             if (savedZIndex) {
-                const noiseCanvas = document.getElementById('noise-layer');
-                noiseCanvas.style.zIndex = savedZIndex;
+                // Appliquer le z-index via la variable CSS
                 document.documentElement.style.setProperty('--noise-z-index', savedZIndex);
                 const noisePosition = document.getElementById('noise-position');
                 if (noisePosition) {
                     noisePosition.value = savedZIndex;
                 }
+            }
+
+            // Générer le noise si activé (après avoir tout initialisé)
+            if (noiseSettings.enabled) {
+                generateNoise();
             }
 
             // Recharger les polices personnalisées
