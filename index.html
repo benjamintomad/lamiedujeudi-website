@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La mie du jeudi</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/desktop.css">
+    <link rel="stylesheet" href="css/windows.css">
+    <link rel="stylesheet" href="css/taskbar.css">
+    <link rel="stylesheet" href="css/custom.css">
+</head>
+<body>
+    <!-- Calque de bruit -->
+    <div id="noise-layer"></div>
+
+    <!-- Bureau -->
+    <div id="desktop">
+        <!-- Icônes du bureau -->
+        <div class="desktop-icon" style="top: 20px; left: 20px;" data-window="about-window">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ctext x='24' y='30' text-anchor='middle' font-size='32'%3E🍞%3C/text%3E%3C/svg%3E" alt="À propos de nous">
+            <span>À propos de nous</span>
+        </div>
+        <div class="desktop-icon" style="top: 21px; left: 128px;" data-window="products-window">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ctext x='24' y='30' text-anchor='middle' font-size='32'%3E🥖%3C/text%3E%3C/svg%3E" alt="Nos Produits">
+            <span>Nos Produits</span>
+        </div>
+        <div class="desktop-icon" style="top: 22px; left: 241px;" data-window="contact-window">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ctext x='24' y='30' text-anchor='middle' font-size='32'%3E📧%3C/text%3E%3C/svg%3E" alt="Nous contacter">
+            <span>Nous contacter</span>
+        </div>
+
+    </div>
+
+    <!-- Fenêtre about-window -->
+    <div id="about-window" class="window" style="display: none; top: 100px; left: 200px; width: 600px; height: 400px;">
+        <div class="title-bar">
+            <div class="title-bar-title">🍞 À propos de nous</div>
+            <div class="title-bar-controls">
+                <button class="title-bar-button close-btn">×</button>
+            </div>
+        </div>
+        <div class="window-content">
+
+            <h1>Bienvenue!</h1>
+            <p>La mie du jeudi est une boulangerie artisanale, naturelle et locale à Couvin.</p>
+            <p>Nous créons un pain respectueux des humains et de la nature avec les farines sans pesticides et pleines d'amour de <a href="http://fermedupreauxchenes.be">Philippe</a>.
+            En lui donnant tout le temps nécessaire à une belle fermentation qui produira les nutriments et les arômes dont notre corps et notre esprit ont besoin.
+            </p>
+            Nous le cuisons ensuite avec du bois sourcé dans la région pour une cuisson puissante et homogène qui donnera une mie à la mâche franche et une croûte bien croustillante, belle comme l'été.
+            <h2>Nos valeurs</h2>
+            <ul>
+                <li>Ingrédients locaux et bio</li>
+                <li>Fabrication artisanale</li>
+                <li>Recettes traditionnelles</li>
+            </ul>
+        
+        </div>
+        <div class="resize-handle"></div>
+    </div>
+
+    <!-- Fenêtre products-window -->
+    <div id="products-window" class="window" style="display: none; top: 150px; left: 250px; width: 600px; height: 400px;">
+        <div class="title-bar">
+            <div class="title-bar-title">🥖 Nos Produits</div>
+            <div class="title-bar-controls">
+                <button class="title-bar-button close-btn">×</button>
+            </div>
+        </div>
+        <div class="window-content">
+
+            <h1>Notre gamme de produits</h1>
+            <h2>Pains</h2>
+            <ul>
+                <li>Baguette tradition</li>
+                <li>Pain de campagne</li>
+                <li>Pain aux céréales</li>
+                <li>Pain complet</li>
+            </ul>
+            <h2>Viennoiseries</h2>
+            <ul>
+                <li>Croissants pur beurre</li>
+                <li>Pains au chocolat</li>
+                <li>Chaussons aux pommes</li>
+            </ul>
+            <h2>Pâtisseries</h2>
+            <ul>
+                <li>Tartes aux fruits de saison</li>
+                <li>Éclairs</li>
+                <li>Millefeuilles</li>
+            </ul>
+        
+        </div>
+        <div class="resize-handle"></div>
+    </div>
+
+    <!-- Fenêtre contact-window -->
+    <div id="contact-window" class="window" style="display: none; top: 200px; left: 300px; width: 500px; height: 350px;">
+        <div class="title-bar">
+            <div class="title-bar-title">📧 Nous contacter</div>
+            <div class="title-bar-controls">
+                <button class="title-bar-button close-btn">×</button>
+            </div>
+        </div>
+        <div class="window-content">
+
+            <p><strong>Adresse :</strong><br>
+            22 Route Charlemagne<br>
+            5660 Couvin</p>
+            <br>
+            <p><strong>Téléphone :</strong><br>
+            <a href="tel:+32497810165">+32 497 81 01 65</a> </p>
+            <br>
+            <p><strong>Email :</strong><br>
+            <a href="mailto:ben@lespasserelles.be">ben at les passerelles.be</a></p>
+            <br>
+            <p><strong>Horaires de retrait aux Passerelles:</strong><br>
+            Jeudi : 14h - 18h<br>
+            Vendredi : 14h - 18h</p>
+        
+        </div>
+        <div class="resize-handle"></div>
+    </div>
+
+    <!-- Barre des tâches -->
+    <div id="taskbar">
+        <button id="start-button">MENU</button>
+        <div id="taskbar-items"></div>
+        <div id="clock"></div>
+    </div>
+
+    <!-- Menu Démarrer -->
+    <div id="start-menu">
+        <div id="start-menu-header">La mie du jeudi</div>
+        <div id="start-menu-items">
+            <div class="start-menu-item" data-window="about-window">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ctext y='20' font-size='20'%3E🍞%3C/text%3E%3C/svg%3E" alt="">
+                <span>À propos de nous</span>
+            </div>
+            <div class="start-menu-item" data-window="products-window">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ctext y='20' font-size='20'%3E🥖%3C/text%3E%3C/svg%3E" alt="">
+                <span>Nos Produits</span>
+            </div>
+            <div class="start-menu-item" data-window="contact-window">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ctext y='20' font-size='20'%3E📧%3C/text%3E%3C/svg%3E" alt="">
+                <span>Nous contacter</span>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="js/site.js"></script>
+</body>
+</html>
