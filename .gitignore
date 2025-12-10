@@ -1,0 +1,16 @@
+# Fichiers éditeur
+.DS_Store
+Thumbs.db
+*.log
+
+# Fichiers temporaires
+*.tmp
+*.bak
+*~
+
+# Node modules (si vous ajoutez un build process)
+node_modules/
+
+# Fichiers IDE
+.vscode/
+.idea/
