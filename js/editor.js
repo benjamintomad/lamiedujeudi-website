@@ -593,6 +593,7 @@ class Editor {
         const loadBtn = document.getElementById('load-settings-btn');
         const loadFileBtn = document.getElementById('load-file-btn');
         const exportBtn = document.getElementById('export-btn');
+        const exportGitBtn = document.getElementById('export-git-btn');
         const captureBtn = document.getElementById('capture-btn');
 
         if (saveBtn) {
@@ -610,6 +611,10 @@ class Editor {
 
         if (exportBtn) {
             exportBtn.addEventListener('click', () => this.exportToServer());
+        }
+
+        if (exportGitBtn) {
+            exportGitBtn.addEventListener('click', () => this.exportToGit());
         }
 
         if (captureBtn) {
@@ -1113,10 +1118,20 @@ class Editor {
     async exportToServer() {
         try {
             await exporter.exportToServer();
-            this.showNotification('📦 Export créé avec succès !');
+            this.showNotification('📦 Export ZIP créé avec succès !');
         } catch (error) {
             console.error('Erreur d\'export:', error);
             this.showNotification('❌ Erreur lors de l\'export');
+        }
+    }
+
+    async exportToGit() {
+        try {
+            await exporter.exportToGit();
+            this.showNotification('🚀 Export GitHub Pages créé avec succès !');
+        } catch (error) {
+            console.error('Erreur d\'export Git:', error);
+            this.showNotification('❌ Erreur lors de l\'export Git');
         }
     }
 

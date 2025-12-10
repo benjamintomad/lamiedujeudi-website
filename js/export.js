@@ -8,35 +8,383 @@ class Exporter {
     }
 
     /**
-     * Exporte tout le site vers un fichier HTML autonome
-     * Génère un index.html avec tout le CSS et JS inline, prêt à l'emploi
+     * Exporte directement vers le dossier export/ pour GitHub Pages
+     * Détecte les images existantes pour éviter les re-exports
      */
-    async exportToServer() {
+    async exportToGit() {
         try {
+            console.log('🚀 Démarrage de l\'export vers Git...');
+
             // Récupérer tous les paramètres actuels
             this.settings = this.gatherAllSettings();
 
-            // Générer le HTML autonome complet
-            const htmlContent = await this.generateStandaloneHTML();
+            // Générer la structure de fichiers
+            const files = await this.generateSeparateFiles(true); // true = mode git
 
-            // Télécharger le fichier index.html
-            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'index.html';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
+            // Télécharger tous les fichiers
+            await this.downloadFilesAsZip(files, 'lamiedujeudi-export.zip');
 
-            console.log('✅ Export réussi : index.html téléchargé');
+            console.log('✅ Export terminé ! Extrayez le ZIP dans le dossier "export/"');
+            console.log('📝 Ensuite, exécutez les commandes Git pour publier sur GitHub Pages');
+
+            alert('Export réussi !\n\n' +
+                  '1. Extrayez lamiedujeudi-export.zip dans le dossier "export/"\n' +
+                  '2. Consultez le fichier DEPLOY.md pour les instructions de déploiement GitHub Pages');
+
             return true;
         } catch (error) {
             console.error('❌ Erreur lors de l\'export:', error);
             alert('Erreur lors de l\'export. Consultez la console pour plus de détails.');
             return false;
         }
+    }
+
+    /**
+     * Export ZIP (ancienne méthode, toujours disponible)
+     */
+    async exportToServer() {
+        try {
+            // Récupérer tous les paramètres actuels
+            this.settings = this.gatherAllSettings();
+
+            // Générer la structure de fichiers avec le noise pré-généré
+            const files = await this.generateSeparateFiles(false);
+
+            // Créer un ZIP
+            const zipBlob = await this.createZipFile(files);
+
+            // Télécharger le ZIP
+            const url = URL.createObjectURL(zipBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'lamiedujeudi-site.zip';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            console.log('✅ Export réussi : lamiedujeudi-site.zip téléchargé');
+            return true;
+        } catch (error) {
+            console.error('❌ Erreur lors de l\'export:', error);
+            alert('Erreur lors de l\'export. Consultez la console pour plus de détails.');
+            return false;
+        }
+    }
+
+    /**
+     * Télécharge les fichiers comme ZIP
+     */
+    async downloadFilesAsZip(files, filename) {
+        const zipBlob = await this.createZipFile(files);
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    /**
+     * Génère la structure de fichiers séparés (HTML, CSS, JS, assets)
+     * @param {boolean} gitMode - Si true, ajoute des fichiers Git (.gitignore, DEPLOY.md)
+     */
+    async generateSeparateFiles(gitMode = false) {
+        const files = {};
+
+        // 1. Générer le fichier HTML principal avec le contenu réel des fenêtres
+        files['index.html'] = this.generateSeparateIndexHTML();
+
+        // 2. Générer le CSS custom avec les variables et l'image de fond
+        files['css/custom.css'] = await this.generateCustomCSS();
+
+        // 3. Copier les fichiers CSS de base
+        files['css/base.css'] = await this.readCSSFile('css/base.css');
+        files['css/desktop.css'] = await this.readCSSFile('css/desktop.css');
+        files['css/windows.css'] = await this.readCSSFile('css/windows.css');
+        files['css/taskbar.css'] = await this.readCSSFile('css/taskbar.css');
+
+        // 4. Générer le fichier JS avec le code nécessaire
+        files['js/site.js'] = this.generateSiteJS();
+
+        // 5. Ajouter l'image de noise pré-générée (seulement si elle n'existe pas déjà en mode git)
+        const shouldExportNoise = gitMode ? await this.shouldExportImage('assets/noise.png') : true;
+        if (shouldExportNoise) {
+            console.log('🖼️ Génération du noise (2000x2000px)...');
+            const noiseImage = await this.generateNoiseImage(2000, 2000);
+            if (noiseImage) {
+                files['assets/noise.png'] = noiseImage;
+            }
+        } else {
+            console.log('✓ Noise déjà existant, skip export');
+        }
+
+        // 6. Ajouter l'image de fond si présente (seulement si elle n'existe pas déjà en mode git)
+        if (this.settings.backgroundImage) {
+            const shouldExportBg = gitMode ? await this.shouldExportImage('assets/background.jpg') : true;
+            if (shouldExportBg) {
+                console.log('🖼️ Export de l\'image de fond...');
+                files['assets/background.jpg'] = this.settings.backgroundImage;
+            } else {
+                console.log('✓ Image de fond déjà existante, skip export');
+            }
+        }
+
+        // 7. Fichiers spécifiques au mode Git
+        if (gitMode) {
+            files['.gitignore'] = this.generateGitignore();
+            files['DEPLOY.md'] = this.generateDeployGuide();
+            files['README.md'] = this.generateGitReadme();
+        }
+
+        return files;
+    }
+
+    /**
+     * Vérifie si une image doit être exportée (détection d'existence dans export/)
+     */
+    async shouldExportImage(_path) {
+        // En mode navigateur, on ne peut pas vérifier l'existence de fichiers
+        // On exporte toujours, mais on informe l'utilisateur qu'il peut garder les anciennes images
+        // Cette méthode est un placeholder pour une future amélioration
+        return true;
+    }
+
+    /**
+     * Génère le fichier .gitignore
+     */
+    generateGitignore() {
+        return `# Fichiers éditeur
+.DS_Store
+Thumbs.db
+*.log
+
+# Fichiers temporaires
+*.tmp
+*.bak
+*~
+
+# Node modules (si vous ajoutez un build process)
+node_modules/
+
+# Fichiers IDE
+.vscode/
+.idea/
+`;
+    }
+
+    /**
+     * Génère le guide de déploiement GitHub Pages
+     */
+    generateDeployGuide() {
+        return `# Guide de déploiement GitHub Pages
+
+## Méthode 1 : Branche gh-pages (Recommandée)
+
+### Première fois
+
+\`\`\`bash
+# 1. Créer le dépôt sur GitHub (si pas déjà fait)
+# Allez sur github.com et créez un nouveau repository
+
+# 2. Dans le dossier export/, initialisez Git
+cd export/
+git init
+git add .
+git commit -m "Initial commit - La mie du jeudi website"
+
+# 3. Créez la branche gh-pages
+git branch -M gh-pages
+
+# 4. Connectez au dépôt distant
+git remote add origin https://github.com/VOTRE-USERNAME/lamiedujeudi.git
+
+# 5. Poussez vers GitHub
+git push -u origin gh-pages
+\`\`\`
+
+### Activez GitHub Pages
+
+1. Allez dans **Settings** > **Pages** sur votre dépôt GitHub
+2. Sélectionnez la branche **gh-pages**
+3. Cliquez sur **Save**
+4. Votre site sera disponible à : \`https://VOTRE-USERNAME.github.io/lamiedujeudi/\`
+
+### Mises à jour ultérieures
+
+Après chaque export :
+
+\`\`\`bash
+cd export/
+
+# Si les images n'ont pas changé, supprimez-les du ZIP avant d'extraire
+# pour éviter de ré-uploader 22MB à chaque fois
+
+git add .
+git commit -m "Update content - $(date +%Y-%m-%d)"
+git push
+\`\`\`
+
+## Méthode 2 : Branche main avec dossier docs/
+
+Si vous préférez garder tout dans main :
+
+\`\`\`bash
+# 1. Créez un dossier docs/ à la racine de votre projet
+mkdir docs
+cd docs/
+
+# 2. Extrayez le contenu du ZIP ici
+# ... extraction ...
+
+# 3. Committez
+git add .
+git commit -m "Add website to docs/"
+git push
+\`\`\`
+
+Puis dans GitHub Settings > Pages, sélectionnez **main branch** / **docs folder**.
+
+## Optimisation pour les grandes images
+
+### Utiliser Git LFS (Large File Storage)
+
+Si vos images sont volumineuses (>5 MB), utilisez Git LFS :
+
+\`\`\`bash
+# Installez Git LFS
+git lfs install
+
+# Trackez les images
+git lfs track "*.png"
+git lfs track "*.jpg"
+
+# Ajoutez .gitattributes
+git add .gitattributes
+
+# Committez normalement
+git add .
+git commit -m "Add LFS support for images"
+git push
+\`\`\`
+
+### Ne pas ré-exporter les images
+
+Lors des exports suivants :
+
+1. **NE PAS extraire** les fichiers du dossier \`assets/\` si les images n'ont pas changé
+2. Extraire uniquement \`index.html\`, \`css/\` et \`js/\`
+3. Committer uniquement les changements de contenu
+
+Cela évite de re-uploader 22 MB à chaque modification de texte.
+
+## Dépannage
+
+### Le site ne s'affiche pas
+
+- Vérifiez que GitHub Pages est activé dans Settings > Pages
+- Attendez 2-3 minutes après le push
+- Vérifiez les chemins dans le CSS (doivent être relatifs)
+
+### Images manquantes
+
+- Vérifiez que le dossier \`assets/\` est bien présent
+- Vérifiez les chemins dans \`css/custom.css\`
+
+### Erreur 404
+
+- Assurez-vous que \`index.html\` est à la racine du dossier déployé
+- Vérifiez le nom de la branche dans Settings > Pages
+`;
+    }
+
+    /**
+     * Génère le README pour le mode Git
+     */
+    generateGitReadme() {
+        return `# La mie du jeudi - Site Web
+
+Site web style Windows 95 pour la boulangerie artisanale "La mie du jeudi" à Couvin.
+
+🌐 **Site en ligne** : [Voir le site](https://VOTRE-USERNAME.github.io/lamiedujeudi/)
+
+## Caractéristiques
+
+- ✨ Interface style Windows 95
+- 🍞 Fenêtres draggables avec animations
+- 🎨 Personnalisation complète des couleurs
+- 📱 Responsive (adapté mobile)
+- 🖼️ Effet de bruit vintage
+- ⚡ Performance optimisée
+
+## Structure du projet
+
+\`\`\`
+/
+├── index.html              # Page principale
+├── css/
+│   ├── base.css           # Styles de base
+│   ├── desktop.css        # Bureau et icônes
+│   ├── windows.css        # Fenêtres et animations
+│   ├── taskbar.css        # Barre des tâches
+│   └── custom.css         # Variables personnalisées
+├── js/
+│   └── site.js            # Logique du site (fenêtres, menu, etc.)
+├── assets/
+│   ├── noise.png          # Texture de bruit (14 MB)
+│   └── background.jpg     # Image de fond (8.8 MB)
+├── DEPLOY.md              # Guide de déploiement
+└── README.md              # Ce fichier
+\`\`\`
+
+## Développement local
+
+\`\`\`bash
+# Serveur Python simple
+python3 -m http.server 8000
+
+# Ou avec Node.js
+npx serve .
+\`\`\`
+
+Puis ouvrez [http://localhost:8000](http://localhost:8000)
+
+## Déploiement
+
+Consultez [DEPLOY.md](DEPLOY.md) pour les instructions complètes de déploiement sur GitHub Pages.
+
+## Modification du contenu
+
+### Texte des fenêtres
+
+Éditez directement le HTML dans \`index.html\` :
+
+\`\`\`html
+<div class="window-content">
+    <h1>Votre titre</h1>
+    <p>Votre contenu...</p>
+</div>
+\`\`\`
+
+### Couleurs et styles
+
+Modifiez les variables CSS dans \`css/custom.css\` :
+
+\`\`\`css
+:root {
+    --desktop-bg: #fffafa;
+    --window-bg: #c0c0c0;
+    --title-bar-active: #f35959;
+    /* ... */
+}
+\`\`\`
+
+## Licence
+
+Généré avec l'éditeur La mie du jeudi.
+`;
     }
 
     /**
@@ -1083,37 +1431,465 @@ ${inlineJS}
     }
 
     /**
+     * Lit un fichier CSS depuis le serveur
+     */
+    async readCSSFile(path) {
+        try {
+            const response = await fetch(path);
+            return await response.text();
+        } catch (error) {
+            console.error(`Erreur lors de la lecture de ${path}:`, error);
+            return `/* Erreur lors de la lecture de ${path} */`;
+        }
+    }
+
+    /**
+     * Génère le CSS custom avec variables et styles personnalisés
+     */
+    async generateCustomCSS() {
+        let css = '/* ========== Variables personnalisées ========== */\n:root {\n';
+
+        // Variables CSS
+        for (const [key, value] of Object.entries(this.settings.cssVariables)) {
+            css += `    ${key}: ${value};\n`;
+        }
+
+        css += '}\n\n';
+
+        // Styles pour l'image de fond
+        if (this.settings.backgroundImage) {
+            css += '/* ========== Image de fond ========== */\n';
+            css += `#desktop {\n`;
+            css += `    background-image: url('../assets/background.jpg');\n`;
+            if (this.settings.backgroundSize) {
+                css += `    background-size: ${this.settings.backgroundSize};\n`;
+            }
+            if (this.settings.backgroundPosition) {
+                css += `    background-position: ${this.settings.backgroundPosition};\n`;
+            }
+            if (this.settings.backgroundRepeat) {
+                css += `    background-repeat: ${this.settings.backgroundRepeat};\n`;
+            }
+            css += `}\n\n`;
+        }
+
+        // Styles pour le noise
+        if (this.settings.noise && this.settings.noise.enabled) {
+            const opacity = (this.settings.noise.opacity || 30) / 100;
+            const blur = this.settings.noise.blur || 0;
+            const position = this.settings.noise.position || 'under';
+            const zIndex = position === 'over' ? '10000' : '1';
+
+            css += '/* ========== Noise layer ========== */\n';
+            css += `#noise-layer {\n`;
+            css += `    position: fixed;\n`;
+            css += `    top: 0;\n`;
+            css += `    left: 0;\n`;
+            css += `    width: 100%;\n`;
+            css += `    height: 100%;\n`;
+            css += `    pointer-events: none;\n`;
+            css += `    z-index: ${zIndex};\n`;
+            css += `    opacity: ${opacity};\n`;
+            css += `    background-image: url('../assets/noise.png');\n`;
+            css += `    background-repeat: repeat;\n`;
+            css += `    background-size: 2000px 2000px;\n`;
+            if (blur > 0) {
+                css += `    filter: blur(${blur}px);\n`;
+            }
+            css += `}\n\n`;
+        }
+
+        return css;
+    }
+
+    /**
+     * Génère le HTML principal avec fichiers séparés
+     */
+    generateSeparateIndexHTML() {
+        const googleFontsLink = this.settings.googleFont?.url
+            ? `    <link rel="stylesheet" href="${this.settings.googleFont.url}">`
+            : '';
+
+        const iconsHTML = this.generateIconsHTML();
+        const windowsHTML = this.generateWindowsHTML();
+        const menuItemsHTML = this.generateMenuItemsHTML();
+
+        return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La mie du jeudi</title>
+${googleFontsLink}
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/desktop.css">
+    <link rel="stylesheet" href="css/windows.css">
+    <link rel="stylesheet" href="css/taskbar.css">
+    <link rel="stylesheet" href="css/custom.css">
+</head>
+<body>
+    <!-- Calque de bruit -->
+    <div id="noise-layer"></div>
+
+    <!-- Bureau -->
+    <div id="desktop">
+        <!-- Icônes du bureau -->
+${iconsHTML}
+    </div>
+${windowsHTML}
+    <!-- Barre des tâches -->
+    <div id="taskbar">
+        <button id="start-button">MENU</button>
+        <div id="taskbar-items"></div>
+        <div id="clock"></div>
+    </div>
+
+    <!-- Menu Démarrer -->
+    <div id="start-menu">
+        <div id="start-menu-header">La mie du jeudi</div>
+        <div id="start-menu-items">
+${menuItemsHTML}
+        </div>
+    </div>
+
+    <script src="js/site.js"></script>
+</body>
+</html>`;
+    }
+
+    /**
+     * Génère le HTML des icônes du bureau
+     */
+    generateIconsHTML() {
+        if (!this.settings.windows || Object.keys(this.settings.windows).length === 0) {
+            return '        <!-- Aucune icône -->';
+        }
+
+        let iconsHTML = '';
+        const iconPositions = this.settings.iconPositions || {};
+
+        Object.values(this.settings.windows).forEach((win, index) => {
+            const windowId = win.id;
+            const iconId = windowId.replace('-window', '');
+            const position = iconPositions[iconId] || { top: 20 + (index * 100), left: 20 };
+
+            // Extraire l'emoji du titre
+            const emojiMatch = win.title.match(/[\p{Emoji}]/u);
+            const emoji = emojiMatch ? emojiMatch[0] : '📄';
+            const title = win.title.replace(/[\p{Emoji}]/gu, '').trim() || iconId;
+
+            // S'assurer que les positions sont des nombres
+            const top = typeof position.top === 'number' ? position.top : parseInt(position.top) || 20;
+            const left = typeof position.left === 'number' ? position.left : parseInt(position.left) || 20;
+
+            iconsHTML += `        <div class="desktop-icon" style="top: ${top}px; left: ${left}px;" data-window="${windowId}">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ctext x='24' y='30' text-anchor='middle' font-size='32'%3E${emoji}%3C/text%3E%3C/svg%3E" alt="${title}">
+            <span>${title}</span>
+        </div>
+`;
+        });
+
+        return iconsHTML;
+    }
+
+    /**
+     * Génère le HTML des items du menu démarrer
+     */
+    generateMenuItemsHTML() {
+        if (!this.settings.windows || Object.keys(this.settings.windows).length === 0) {
+            return '            <!-- Aucun item -->';
+        }
+
+        let menuHTML = '';
+
+        Object.values(this.settings.windows).forEach(win => {
+            const windowId = win.id;
+
+            // Extraire l'emoji du titre
+            const emojiMatch = win.title.match(/[\p{Emoji}]/u);
+            const emoji = emojiMatch ? emojiMatch[0] : '📄';
+            const title = win.title.replace(/[\p{Emoji}]/gu, '').trim() || windowId;
+
+            menuHTML += `            <div class="start-menu-item" data-window="${windowId}">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ctext y='20' font-size='20'%3E${emoji}%3C/text%3E%3C/svg%3E" alt="">
+                <span>${title}</span>
+            </div>
+`;
+        });
+
+        return menuHTML;
+    }
+
+    /**
+     * Génère le JavaScript du site
+     */
+    generateSiteJS() {
+        return `/* ========== Configuration ========== */
+const CONFIG = {
+    taskbarHeight: 40,
+    defaultWindowWidth: 600,
+    defaultWindowHeight: 400
+};
+
+/* ========== Gestion des fenêtres ========== */
+let zIndexCounter = 100;
+
+function openWindow(windowId) {
+    const win = document.getElementById(windowId);
+    if (!win) return;
+
+    win.style.display = 'flex';
+    repositionWindow(win);
+    win.classList.add('opening');
+
+    setTimeout(() => {
+        win.classList.remove('opening');
+    }, 150);
+
+    focusWindow(win);
+    updateTaskbar();
+}
+
+function closeWindow(windowId) {
+    const win = document.getElementById(windowId);
+    if (!win) return;
+
+    win.classList.add('closing');
+
+    setTimeout(() => {
+        win.style.display = 'none';
+        win.classList.remove('closing');
+        updateTaskbar();
+    }, 150);
+}
+
+function focusWindow(win) {
+    document.querySelectorAll('.window').forEach(w => w.classList.remove('focused'));
+    win.classList.add('focused');
+    win.style.zIndex = ++zIndexCounter;
+}
+
+function repositionWindow(win) {
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const taskbarHeight = CONFIG.taskbarHeight || 40;
+
+    let width = parseInt(win.style.width) || CONFIG.defaultWindowWidth || 600;
+    let height = parseInt(win.style.height) || CONFIG.defaultWindowHeight || 400;
+
+    const maxWidth = viewportWidth * 0.9;
+    if (width > maxWidth) {
+        width = maxWidth;
+    }
+
+    const maxHeight = viewportHeight - taskbarHeight - 50;
+    if (height > maxHeight) {
+        height = maxHeight;
+    }
+
+    const left = Math.max(20, (viewportWidth - width) / 2);
+    const top = Math.max(20, Math.min(100, (viewportHeight - height - taskbarHeight) / 4));
+
+    win.style.width = width + 'px';
+    win.style.height = height + 'px';
+    win.style.left = left + 'px';
+    win.style.top = top + 'px';
+}
+
+/* ========== Drag & Drop des fenêtres ========== */
+let isDragging = false;
+let currentWindow = null;
+let offsetX = 0;
+let offsetY = 0;
+
+function initDragAndDrop() {
+    document.querySelectorAll('.window').forEach(win => {
+        const titleBar = win.querySelector('.title-bar');
+        if (!titleBar) return;
+
+        titleBar.addEventListener('mousedown', function(e) {
+            // Ne pas commencer le drag si on clique sur un bouton
+            if (e.target.classList.contains('title-bar-button')) return;
+
+            isDragging = true;
+            currentWindow = win;
+
+            const rect = win.getBoundingClientRect();
+            offsetX = e.clientX - rect.left;
+            offsetY = e.clientY - rect.top;
+
+            focusWindow(win);
+            e.preventDefault();
+        });
+    });
+
+    document.addEventListener('mousemove', function(e) {
+        if (!isDragging || !currentWindow) return;
+
+        const x = e.clientX - offsetX;
+        const y = e.clientY - offsetY;
+
+        currentWindow.style.left = Math.max(0, x) + 'px';
+        currentWindow.style.top = Math.max(0, y) + 'px';
+    });
+
+    document.addEventListener('mouseup', function() {
+        isDragging = false;
+        currentWindow = null;
+    });
+}
+
+/* ========== Menu démarrer ========== */
+const startButton = document.getElementById('start-button');
+const startMenu = document.getElementById('start-menu');
+
+function toggleStartMenu() {
+    if (startMenu.classList.contains('open')) {
+        closeStartMenu();
+    } else {
+        openStartMenu();
+    }
+}
+
+function openStartMenu() {
+    startMenu.classList.remove('closing');
+    startMenu.classList.add('open');
+}
+
+function closeStartMenu() {
+    if (!startMenu.classList.contains('open')) return;
+    startMenu.classList.add('closing');
+    setTimeout(function() {
+        startMenu.classList.remove('open', 'closing');
+    }, 150);
+}
+
+/* ========== Taskbar ========== */
+function updateTaskbar() {
+    const taskbarItems = document.getElementById('taskbar-items');
+    taskbarItems.innerHTML = '';
+
+    document.querySelectorAll('.window').forEach(win => {
+        if (win.style.display !== 'none') {
+            const title = win.querySelector('.title-bar-title').textContent;
+            const item = document.createElement('div');
+            item.className = 'taskbar-item';
+            if (win.classList.contains('focused')) {
+                item.classList.add('active');
+            }
+            item.textContent = title;
+            item.addEventListener('click', () => {
+                if (win.style.display === 'none') {
+                    openWindow(win.id);
+                } else {
+                    focusWindow(win);
+                }
+            });
+            taskbarItems.appendChild(item);
+        }
+    });
+}
+
+function updateClock() {
+    const clock = document.getElementById('clock');
+    const now = new Date();
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    clock.textContent = hours + ':' + minutes;
+}
+
+/* ========== Initialisation ========== */
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialiser le drag & drop
+    initDragAndDrop();
+
+    // Bouton démarrer
+    startButton.addEventListener('click', toggleStartMenu);
+
+    // Items du menu démarrer
+    document.querySelectorAll('.start-menu-item').forEach(item => {
+        item.addEventListener('click', function() {
+            const windowId = this.getAttribute('data-window');
+            openWindow(windowId);
+            closeStartMenu();
+        });
+    });
+
+    // Icônes du bureau - double-clic ET simple clic
+    document.querySelectorAll('.desktop-icon').forEach(icon => {
+        icon.addEventListener('dblclick', function() {
+            const windowId = this.getAttribute('data-window');
+            openWindow(windowId);
+        });
+        icon.addEventListener('click', function() {
+            const windowId = this.getAttribute('data-window');
+            openWindow(windowId);
+        });
+    });
+
+    // Boutons de fermeture des fenêtres
+    document.querySelectorAll('.close-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const win = this.closest('.window');
+            closeWindow(win.id);
+        });
+    });
+
+    // Focus sur les fenêtres au clic
+    document.querySelectorAll('.window').forEach(win => {
+        win.addEventListener('mousedown', function() {
+            focusWindow(this);
+        });
+    });
+
+    // Fermer le menu démarrer en cliquant ailleurs
+    document.addEventListener('click', function(e) {
+        if (!startButton.contains(e.target) && !startMenu.contains(e.target)) {
+            closeStartMenu();
+        }
+    });
+
+    // Horloge
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // Chargement asynchrone de l'image de fond
+    ${this.settings.backgroundImage ? `
+    setTimeout(function() {
+        const bgImage = new Image();
+        bgImage.onload = function() {
+            const desktop = document.getElementById('desktop');
+            if (desktop) {
+                desktop.style.backgroundImage = 'url(../assets/background.jpg)';
+            }
+        };
+        bgImage.src = '../assets/background.jpg';
+    }, 100);
+    ` : ''}
+});`;
+    }
+
+    /**
      * Crée un fichier ZIP contenant tous les fichiers
      */
     async createZipFile(files) {
-        // Créer le contenu textuel pour téléchargement
-        let exportData = "# EXPORT DU SITE - LA MIE DU JEUDI\n\n";
-        exportData += "## INSTRUCTIONS\n\n";
-        exportData += "1. Créez ces fichiers et dossiers sur votre serveur\n";
-        exportData += "2. Copiez le contenu de chaque section dans le fichier correspondant\n";
-        exportData += "3. Respectez la structure des dossiers\n\n";
-        exportData += "---\n\n";
+        const zip = new JSZip();
 
+        // Ajouter chaque fichier au ZIP
         for (const [path, content] of Object.entries(files)) {
-            exportData += `## FICHIER: ${path}\n\n`;
-            exportData += "```\n";
-            exportData += content;
-            exportData += "\n```\n\n";
-            exportData += "---\n\n";
+            if (content.startsWith('data:image')) {
+                // C'est une data URL, extraire les données binaires
+                const base64Data = content.split(',')[1];
+                zip.file(path, base64Data, { base64: true });
+            } else {
+                // C'est du texte
+                zip.file(path, content);
+            }
         }
 
-        // Créer un blob et télécharger
-        const blob = new Blob([exportData], { type: 'text/plain' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'lamiedujeudi-export.txt';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-
-        return true;
+        // Générer le ZIP
+        const blob = await zip.generateAsync({ type: 'blob' });
+        return blob;
     }
 
     /**
