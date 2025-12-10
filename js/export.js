@@ -105,6 +105,7 @@ class Exporter {
         files['css/desktop.css'] = await this.readCSSFile('css/desktop.css');
         files['css/windows.css'] = await this.readCSSFile('css/windows.css');
         files['css/taskbar.css'] = await this.readCSSFile('css/taskbar.css');
+        files['css/responsive.css'] = await this.readCSSFile('css/responsive.css');
 
         // 4. Générer le fichier JS avec le code nécessaire
         files['js/site.js'] = this.generateSiteJS();
@@ -1525,6 +1526,7 @@ ${googleFontsLink}
     <link rel="stylesheet" href="css/desktop.css">
     <link rel="stylesheet" href="css/windows.css">
     <link rel="stylesheet" href="css/taskbar.css">
+    <link rel="stylesheet" href="css/responsive.css">
     <link rel="stylesheet" href="css/custom.css">
 </head>
 <body>
