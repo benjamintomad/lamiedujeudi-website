@@ -124,10 +124,10 @@ class Exporter {
 
         // 6. Ajouter l'image de fond si présente (seulement si elle n'existe pas déjà en mode git)
         if (this.settings.backgroundImage) {
-            const shouldExportBg = gitMode ? await this.shouldExportImage('assets/background.jpg') : true;
+            const shouldExportBg = gitMode ? await this.shouldExportImage('assets/background.png') : true;
             if (shouldExportBg) {
                 console.log('🖼️ Export de l\'image de fond...');
-                files['assets/background.jpg'] = this.settings.backgroundImage;
+                files['assets/background.png'] = this.settings.backgroundImage;
             } else {
                 console.log('✓ Image de fond déjà existante, skip export');
             }
@@ -513,7 +513,7 @@ Généré avec l'éditeur La mie du jeudi.
 
         // 6. Si il y a une image de fond, l'inclure
         if (this.settings.backgroundImage) {
-            files['assets/background.jpg'] = this.settings.backgroundImage;
+            files['assets/background.png'] = this.settings.backgroundImage;
         }
 
         // 7. Si il y a une police personnalisée, l'inclure
@@ -546,7 +546,7 @@ Généré avec l'éditeur La mie du jeudi.
         // Styles pour l'image de fond
         if (this.settings.backgroundImage) {
             css += `#desktop {\n`;
-            css += `    background-image: url('../assets/background.jpg');\n`;
+            css += `    background-image: url('../assets/background.png');\n`;
             if (this.settings.backgroundSize) {
                 css += `    background-size: ${this.settings.backgroundSize};\n`;
             }
@@ -1461,7 +1461,7 @@ ${inlineJS}
         if (this.settings.backgroundImage) {
             css += '/* ========== Image de fond ========== */\n';
             css += `#desktop {\n`;
-            css += `    background-image: url('../assets/background.jpg');\n`;
+            css += `    background-image: url('../assets/background.png');\n`;
             if (this.settings.backgroundSize) {
                 css += `    background-size: ${this.settings.backgroundSize};\n`;
             }
@@ -1741,6 +1741,39 @@ function initDragAndDrop() {
     });
 }
 
+/* ========== Resize des fenêtres ========== */
+function initWindowResize() {
+    document.querySelectorAll('.window').forEach(win => {
+        const handle = win.querySelector('.resize-handle');
+        if (!handle) return;
+
+        let isResizing = false;
+        let startX, startY, startWidth, startHeight;
+
+        handle.addEventListener('mousedown', function(e) {
+            isResizing = true;
+            startX = e.clientX;
+            startY = e.clientY;
+            startWidth = parseInt(win.style.width) || win.offsetWidth;
+            startHeight = parseInt(win.style.height) || win.offsetHeight;
+            e.stopPropagation();
+            e.preventDefault();
+        });
+
+        document.addEventListener('mousemove', function(e) {
+            if (!isResizing) return;
+            const newWidth = startWidth + (e.clientX - startX);
+            const newHeight = startHeight + (e.clientY - startY);
+            win.style.width = Math.max(300, newWidth) + 'px';
+            win.style.height = Math.max(200, newHeight) + 'px';
+        });
+
+        document.addEventListener('mouseup', function() {
+            isResizing = false;
+        });
+    });
+}
+
 /* ========== Menu démarrer ========== */
 const startButton = document.getElementById('start-button');
 const startMenu = document.getElementById('start-menu');
@@ -1805,6 +1838,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialiser le drag & drop
     initDragAndDrop();
 
+    // Initialiser le resize des fenêtres
+    initWindowResize();
+
     // Bouton démarrer
     startButton.addEventListener('click', toggleStartMenu);
 
@@ -1862,10 +1898,10 @@ document.addEventListener('DOMContentLoaded', function() {
         bgImage.onload = function() {
             const desktop = document.getElementById('desktop');
             if (desktop) {
-                desktop.style.backgroundImage = 'url(../assets/background.jpg)';
+                desktop.style.backgroundImage = 'url(../assets/background.png)';
             }
         };
-        bgImage.src = '../assets/background.jpg';
+        bgImage.src = '../assets/background.png';
     }, 100);
     ` : ''}
 });`;

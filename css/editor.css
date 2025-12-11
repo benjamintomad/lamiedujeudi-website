@@ -251,3 +251,31 @@
 #panel-content::-webkit-scrollbar-thumb:hover {
     background: #764ba2;
 }
+
+/* ========== Bouton responsive toggle ========== */
+#responsive-toggle-btn.mobile-mode {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+/* ========== Mode responsive activé ========== */
+body.responsive-preview {
+    overflow: auto;
+}
+
+body.responsive-preview #desktop {
+    max-width: 375px;
+    margin: 0 auto;
+    box-shadow: 0 0 20px rgba(0,0,0,0.3);
+    position: relative;
+    height: 667px;
+    overflow: hidden;
+}
+
+/* Le panneau et le bouton restent à droite de l'écran, pas à côté du viewport mobile */
+body.responsive-preview #open-panel-btn {
+    right: 20px;
+}
+
+body.responsive-preview #customization-panel.open {
+    right: 20px;
+}

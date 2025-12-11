@@ -620,6 +620,33 @@ class Editor {
         if (captureBtn) {
             captureBtn.addEventListener('click', () => this.captureSnapshot());
         }
+
+        // Bouton toggle responsive
+        const responsiveToggleBtn = document.getElementById('responsive-toggle-btn');
+        if (responsiveToggleBtn) {
+            responsiveToggleBtn.addEventListener('click', () => this.toggleResponsiveMode());
+        }
+    }
+
+    toggleResponsiveMode() {
+        const body = document.body;
+        const btn = document.getElementById('responsive-toggle-btn');
+
+        if (body.classList.contains('responsive-preview')) {
+            // Retour au mode desktop
+            body.classList.remove('responsive-preview');
+            btn.classList.remove('mobile-mode');
+            btn.classList.add('desktop-mode');
+            btn.title = 'Basculer en mode mobile';
+            this.showNotification('💻 Mode desktop activé');
+        } else {
+            // Passage en mode mobile
+            body.classList.add('responsive-preview');
+            btn.classList.remove('desktop-mode');
+            btn.classList.add('mobile-mode');
+            btn.title = 'Basculer en mode desktop';
+            this.showNotification('📱 Mode mobile activé (375x667px)');
+        }
     }
 
     /* ===================================

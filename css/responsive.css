@@ -223,8 +223,13 @@
 
     /* ========== Noise layer ========== */
     #noise-layer {
-        /* Réduire l'opacité du noise sur mobile pour la lisibilité */
-        opacity: calc(var(--noise-opacity, 0.3) * 0.7);
+        /* Désactiver complètement le noise sur mobile */
+        display: none !important;
+    }
+
+    /* ========== Image de fond mobile ========== */
+    #desktop {
+        background-image: url('../assets/background_small.png') !important;
     }
 
     /* ========== Typographie ========== */
